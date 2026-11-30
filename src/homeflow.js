@@ -25,7 +25,7 @@ function hfApply(){
       if(next.parentElement!==combo) combo.appendChild(next);
       if(!next.querySelector(".hf-acts")){
         const w=next.querySelector("[data-watch]");
-        next.insertAdjacentHTML("beforeend",`<div class="hf-acts"><button class="hf-btn hf-gold" data-hfpick="1">Make your pick</button>${w?`<button class="hf-btn hf-ghost" data-watch="${esc(w.dataset.watch||"")}" data-wlabel="${esc(w.dataset.wlabel||"")}">Where to watch</button>`:""}</div>`);
+        next.insertAdjacentHTML("beforeend",`<div class="hf-acts"><button class="hf-btn hf-gold" data-hfpick="1">Make your pick</button>${w?`<button class="hf-btn hf-ghost" data-watch="${esc(w.dataset.watch||"")}" data-wlabel="${esc(w.dataset.wlabel||"")}">Where to watch</button>`:""}<button class="hf-calbtn" data-cal="1">Add to calendar</button></div>`);
       }
     } else if(hero) hero.classList.remove("hf-joined");
     // 3. last game + recap

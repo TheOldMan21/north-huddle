@@ -40,6 +40,7 @@ Collections (doc paths like `players/justin-jefferson`): hub/meta, news, players
 Public site: no team logos, no team names in the site name. Keep the footer disclaimer.
 
 ## Build notes
+- No-jump loading: `src/site.css` is placed right before `<header class="top">` (not at the end), the search bar and North Huddle logo are static markup in hub.html (search.js / site.js only fill in if missing), fonts are self-hosted in `fonts/` (Barlow + Barlow Condensed woff2, SIL OFL, preloaded, font-display: block, 1-year immutable cache in `_headers`) instead of Google Fonts, and the home next-game buttons (incl. Add to calendar) are drawn in one pass by homeflow.
 - `build.py` minifies inline JS/CSS when esbuild is available (`NH_ESBUILD=/path/to/esbuild` or `esbuild` on PATH); otherwise it writes a readable, unminified index.html (also fine to deploy). It also trims the built-in data snapshot and refreshes its meta from Supabase.
 - Share previews: `functions/g/[id].js` (game links) and `functions/api/og.js` (1200x630 score image) use `lib/og/` (resvg wasm + Barlow Condensed fonts, OFL).
 - Static pages: `privacy.html`, `terms.html` (#rules), `404.html`. Email templates to paste into Supabase: `supabase/emails/`.

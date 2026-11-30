@@ -1079,3 +1079,5 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 .fo-stage .gc-when{flex:1;align-self:center;margin:0!important;min-width:0}
 @media (min-width:700px){.fo-lm{width:42%}.fo-stage{margin:0 -18px}.fo-lm:first-child{margin-left:-8%}.fo-lm:last-child{margin-right:-8%}}
 .fo-rec{font:700 15px/1 var(--display);letter-spacing:.06em;color:#fff;background:rgba(10,6,20,.55);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;margin-top:-2px;text-shadow:none}
+/* reserve the search bar's final height so it doesn't grow when the mic button is added */
+.hsearch>.hs-field,.hsearch>.hs-ai{min-height:50px;box-sizing:border-box}

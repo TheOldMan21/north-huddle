@@ -76,7 +76,11 @@ def build_lazy(src, out):
 site = site.replace("__CGV__", build_lazy("src/chaingame.js", "js/chaingame.js"))
 import datetime as _dt
 site = site.replace("__NH_BUILD__", _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
-h = h + "\n<style>\n" + css + "\n</style>\n<script>\n" + site + "\n</script>\n"
+# site.css goes right before the header (after the app's own styles) so the first paint is already styled — no jump
+_at = h.find('<header class="top">')
+if _at > 0: h = h[:_at] + "<style>\n" + css + "\n</style>\n" + h[_at:]
+else: h = h + "\n<style>\n" + css + "\n</style>\n"
+h = h + "\n<script>\n" + site + "\n</script>\n"
 
 if not h.lstrip().lower().startswith("<!doctype"):
     h = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n' + h
