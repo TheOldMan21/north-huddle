@@ -94,7 +94,9 @@ function hfLm(){ document.querySelectorAll("img.fo-lm[data-lmab]").forEach(el=>{
 // electricity between the two badges: a few crackling arcs with little branches, each side glowing in its team's
 // color and white-hot in the middle, redrawn ~16 times a second while on screen (one still frame with reduced motion)
 const ZAP={el:null, t:0, raf:0, vis:true, io:null};
-function zapCol(h){ const c=hex2rgb(h||"#888"), l=(c[0]*.3+c[1]*.59+c[2]*.11)/255, k=l<.38?.55:l<.55?.3:.1; return c.map(v=>Math.round(v+(255-v)*k)); }
+function zapCol(h){ let c=hex2rgb(h||"#888"); const mx=Math.max(...c)||1, l=(c[0]*.3+c[1]*.59+c[2]*.11)/255;
+  if(mx<200&&mx>40){ const f=Math.min(2.2,220/mx); c=c.map(v=>v*f); }   // push dark team colors up to full brightness, keeping the hue
+  const k=mx<=40?.45:l<.25?.12:0; return c.map(v=>Math.round(Math.min(255,v+(255-v)*k))); }
 function zapPath(ax,bx,y,amp){
   // midpoint displacement: big gentle swings with fine jagged detail, pinned at both badges
   let pts=[[ax,y],[bx,y]], d=amp;
@@ -111,25 +113,25 @@ function zapDraw(){
   const y=(a.top+a.height/2)-r0.top, ax=a.right-r0.left-6, bx=b.left-r0.left+6; if(bx-ax<20) return true;
   const st=getComputedStyle(fo), L=zapCol(st.getPropertyValue("--fl").trim()), R=zapCol(st.getPropertyValue("--fr").trim());
   const rgb=(c,al)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${al})`, lite=(c,k)=>c.map(v=>v+(255-v)*k);
-  const grad=(al,core)=>{ const gr=g.createLinearGradient(ax,0,bx,0); gr.addColorStop(0,rgb(lite(L,core),al)); gr.addColorStop(.4,rgb(lite(L,core+.25),al)); gr.addColorStop(.5,rgb(lite(L.map((v,i)=>(v+R[i])/2),core+.5),al)); gr.addColorStop(.6,rgb(lite(R,core+.25),al)); gr.addColorStop(1,rgb(lite(R,core),al)); return gr; };
+  const grad=(al,core)=>{ const gr=g.createLinearGradient(ax,0,bx,0); gr.addColorStop(0,rgb(lite(L,core),al)); gr.addColorStop(.45,rgb(lite(L,core),al)); gr.addColorStop(.5,rgb(lite(L.map((v,i)=>(v+R[i])/2),core+.35),al)); gr.addColorStop(.55,rgb(lite(R,core),al)); gr.addColorStop(1,rgb(lite(R,core),al)); return gr; };
   g.globalCompositeOperation="lighter"; g.lineJoin="round"; g.lineCap="round";
   const line=(pts,w,s,blur,sc)=>{ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]); g.lineWidth=w; g.strokeStyle=s; g.shadowBlur=blur||0; g.shadowColor=sc||"transparent"; g.stroke(); };
   const span=bx-ax, amp=Math.min(H*.42,span*.22);
   // soft beam behind everything
-  line([[ax,y],[bx,y]],14,grad(.10,0),18,rgb(lite(L,.2),.6));
+  line([[ax,y],[bx,y]],16,grad(.16,0),20,rgb(L,.8));
   for(let k=0;k<4;k++){
     const main=k===0, pts=zapPath(ax,bx,y,amp*(main?.7:.9+Math.random()*.4));
-    line(pts,main?6:3.5,grad(main?.35:.18,0),main?16:10,rgb(lite(k%2?R:L,.3),.9));
-    line(pts,main?2.4:1.3,grad(main?.9:.55,.45));
-    if(main) line(pts,1,"rgba(255,255,255,.95)");
+    line(pts,main?7:4,grad(main?.5:.3,0),main?18:12,rgb(k%2?R:L,1));
+    line(pts,main?2.6:1.4,grad(main?.95:.7,.12));
+    if(main) line(pts,.8,"rgba(255,255,255,.7)");
     for(let j=0;j<(main?4:2);j++){
       const i0=8+Math.floor(Math.random()*(pts.length-16)), p=pts[i0], dir=Math.random()<.5?-1:1, side=p[0]<(ax+bx)/2?-1:1;
       let br=[p], x=p[0], yy=p[1]; const n=4+Math.floor(Math.random()*4);
       for(let s=0;s<n;s++){ x+=side*(3+Math.random()*7)*(Math.random()<.25?-1:1); yy+=dir*(1.5+Math.random()*4); br.push([x,yy]); }
-      line(br,1.6,grad(.45,.3),6,rgb(lite(side<0?L:R,.3),.8)); line(br,.6,"rgba(255,255,255,.5)");
+      line(br,1.8,grad(.6,.1),8,rgb(side<0?L:R,1)); line(br,.5,"rgba(255,255,255,.35)");
     }
   }
-  [[ax,L],[bx,R]].forEach(([x,c])=>{ const rg=g.createRadialGradient(x,y,0,x,y,26); rg.addColorStop(0,"rgba(255,255,255,.95)"); rg.addColorStop(.2,rgb(lite(c,.5),.8)); rg.addColorStop(.55,rgb(c,.25)); rg.addColorStop(1,rgb(c,0)); g.shadowBlur=0; g.fillStyle=rg; g.beginPath(); g.ellipse(x,y,26,15,0,0,Math.PI*2); g.fill(); });
+  [[ax,L],[bx,R]].forEach(([x,c])=>{ const rg=g.createRadialGradient(x,y,0,x,y,26); rg.addColorStop(0,rgb(lite(c,.7),.95)); rg.addColorStop(.25,rgb(c,.85)); rg.addColorStop(.6,rgb(c,.3)); rg.addColorStop(1,rgb(c,0)); g.shadowBlur=0; g.fillStyle=rg; g.beginPath(); g.ellipse(x,y,26,15,0,0,Math.PI*2); g.fill(); });
   g.globalCompositeOperation="source-over"; return true;
 }
 function hfZap(){
