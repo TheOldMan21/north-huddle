@@ -72,7 +72,7 @@ function hfApply(){
       const tiles=play?.querySelector(".hf-tiles");
       if(tiles){ [fg,cg].forEach(c=>{ if(c&&c.parentElement!==tiles){ c.classList.add("hf-tile"); tiles.appendChild(c); } }); }
     }
-    hfStage(next); hfLm();
+    hfStage(next); hfLm(); hfZap();
   }catch(e){ console.warn("homeflow",e); }
   HF.busy=false;
 }
@@ -91,6 +91,56 @@ function lmTeam(ab){
   }).catch(()=>null));
 }
 function hfLm(){ document.querySelectorAll("img.fo-lm[data-lmab]").forEach(el=>{ const ab=el.dataset.lmab; if(el.dataset.done===ab) return; el.dataset.done=ab; lmTeam(ab).then(u=>{ if(u&&el.dataset.lmab===ab){ el.src=u; el.classList.add("in"); } }); }); }
+// electricity between the two badges: a few crackling arcs with little branches, each side glowing in its team's
+// color and white-hot in the middle, redrawn ~16 times a second while on screen (one still frame with reduced motion)
+const ZAP={el:null, t:0, raf:0, vis:true, io:null};
+function zapCol(h){ const c=hex2rgb(h||"#888"), l=(c[0]*.3+c[1]*.59+c[2]*.11)/255, k=l<.38?.55:l<.55?.3:.1; return c.map(v=>Math.round(v+(255-v)*k)); }
+function zapPath(ax,bx,y,amp){
+  // midpoint displacement: big gentle swings with fine jagged detail, pinned at both badges
+  let pts=[[ax,y],[bx,y]], d=amp;
+  for(let lv=0;lv<6;lv++){ const nx=[pts[0]]; for(let i=1;i<pts.length;i++){ const p=pts[i-1], q=pts[i]; nx.push([(p[0]+q[0])/2+(Math.random()-.5)*d*.35,(p[1]+q[1])/2+(Math.random()-.5)*d]); nx.push(q); } pts=nx; d*=lv<1?.62:.5; }
+  return pts;
+}
+function zapDraw(){
+  const cv=ZAP.el, fo=cv?.parentElement; if(!cv||!fo?.isConnected) return false;
+  const bs=fo.querySelectorAll(".fo-side .tb"); if(bs.length<2) return true;
+  const dpr=Math.min(2,devicePixelRatio||1), W=cv.clientWidth, H=cv.clientHeight; if(!W) return true;
+  if(cv.width!==Math.round(W*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const r0=cv.getBoundingClientRect(), a=bs[0].getBoundingClientRect(), b=bs[1].getBoundingClientRect();
+  const y=(a.top+a.height/2)-r0.top, ax=a.right-r0.left-6, bx=b.left-r0.left+6; if(bx-ax<20) return true;
+  const st=getComputedStyle(fo), L=zapCol(st.getPropertyValue("--fl").trim()), R=zapCol(st.getPropertyValue("--fr").trim());
+  const rgb=(c,al)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${al})`, lite=(c,k)=>c.map(v=>v+(255-v)*k);
+  const grad=(al,core)=>{ const gr=g.createLinearGradient(ax,0,bx,0); gr.addColorStop(0,rgb(lite(L,core),al)); gr.addColorStop(.4,rgb(lite(L,core+.25),al)); gr.addColorStop(.5,rgb(lite(L.map((v,i)=>(v+R[i])/2),core+.5),al)); gr.addColorStop(.6,rgb(lite(R,core+.25),al)); gr.addColorStop(1,rgb(lite(R,core),al)); return gr; };
+  g.globalCompositeOperation="lighter"; g.lineJoin="round"; g.lineCap="round";
+  const line=(pts,w,s,blur,sc)=>{ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]); g.lineWidth=w; g.strokeStyle=s; g.shadowBlur=blur||0; g.shadowColor=sc||"transparent"; g.stroke(); };
+  const span=bx-ax, amp=Math.min(H*.42,span*.22);
+  // soft beam behind everything
+  line([[ax,y],[bx,y]],14,grad(.10,0),18,rgb(lite(L,.2),.6));
+  for(let k=0;k<4;k++){
+    const main=k===0, pts=zapPath(ax,bx,y,amp*(main?.7:.9+Math.random()*.4));
+    line(pts,main?6:3.5,grad(main?.35:.18,0),main?16:10,rgb(lite(k%2?R:L,.3),.9));
+    line(pts,main?2.4:1.3,grad(main?.9:.55,.45));
+    if(main) line(pts,1,"rgba(255,255,255,.95)");
+    for(let j=0;j<(main?4:2);j++){
+      const i0=8+Math.floor(Math.random()*(pts.length-16)), p=pts[i0], dir=Math.random()<.5?-1:1, side=p[0]<(ax+bx)/2?-1:1;
+      let br=[p], x=p[0], yy=p[1]; const n=4+Math.floor(Math.random()*4);
+      for(let s=0;s<n;s++){ x+=side*(3+Math.random()*7)*(Math.random()<.25?-1:1); yy+=dir*(1.5+Math.random()*4); br.push([x,yy]); }
+      line(br,1.6,grad(.45,.3),6,rgb(lite(side<0?L:R,.3),.8)); line(br,.6,"rgba(255,255,255,.5)");
+    }
+  }
+  [[ax,L],[bx,R]].forEach(([x,c])=>{ const rg=g.createRadialGradient(x,y,0,x,y,26); rg.addColorStop(0,"rgba(255,255,255,.95)"); rg.addColorStop(.2,rgb(lite(c,.5),.8)); rg.addColorStop(.55,rgb(c,.25)); rg.addColorStop(1,rgb(c,0)); g.shadowBlur=0; g.fillStyle=rg; g.beginPath(); g.ellipse(x,y,26,15,0,0,Math.PI*2); g.fill(); });
+  g.globalCompositeOperation="source-over"; return true;
+}
+function hfZap(){
+  const cv=document.querySelector(".hf-next .fo-zap"); if(!cv||cv===ZAP.el) return;
+  ZAP.el=cv; ZAP.io?.disconnect();
+  if(typeof IntersectionObserver!=="undefined"){ ZAP.io=new IntersectionObserver(es=>{ ZAP.vis=es[0].isIntersecting; }); ZAP.io.observe(cv); }
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ requestAnimationFrame(zapDraw); return; }
+  if(ZAP.raf) return;
+  const tick=ts=>{ if(ts-ZAP.t>60&&ZAP.vis&&!document.hidden){ ZAP.t=ts; if(!zapDraw()){ ZAP.raf=0; ZAP.el=null; return; } } ZAP.raf=requestAnimationFrame(tick); };
+  ZAP.raf=requestAnimationFrame(tick);
+}
 // wide screens: the date sits between the two linemen
 function hfStage(next){
   const st=next?.querySelector(".fo-stage"), w=next?.querySelector(".gc-when"); if(!st||!w) return;

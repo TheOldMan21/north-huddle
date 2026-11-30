@@ -619,7 +619,7 @@ function faceOff(g){
   const side=(ab,nm)=>`<div class="fo-side">${badge(ab,true)}<div class="fo-nm">${esc(nm)}</div></div>`;
   const us=side(CUR,TEAMS[CUR]?.[1]||CUR), them=side(g.oppAbbr,TEAMS[g.oppAbbr]?.[1]||String(g.opp||"").split(" ").pop());
   const L=g.home?g.oppAbbr:CUR, R=g.home?CUR:g.oppAbbr, cl=(TEAM[L]||["#888"])[0], cr=(TEAM[R]||["#888"])[0];
-  return `<div class="faceoff" style="--fl:${cl};--fr:${cr}" aria-label="${esc(NICK()+" "+(g.home?"vs ":"at ")+(g.opp||""))}">${g.home?them:us}<span class="fo-vs">${g.home?"VS":"AT"}</span>${g.home?us:them}</div>
+  return `<div class="faceoff" style="--fl:${cl};--fr:${cr}" aria-label="${esc(NICK()+" "+(g.home?"vs ":"at ")+(g.opp||""))}"><canvas class="fo-zap" aria-hidden="true"></canvas>${g.home?them:us}<span class="fo-vs">${g.home?"VS":"AT"}</span>${g.home?us:them}</div>
     <div class="fo-stage" aria-hidden="true">${linemanImg(L,0)}${linemanImg(R,1)}</div>`;
 }
 // big, easy-to-spot date for the next game: "THIS SUNDAY" / "SUNDAY, DEC 7" / "7:15 PM CT · ESPN"
