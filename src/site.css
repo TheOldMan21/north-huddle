@@ -1081,3 +1081,15 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 .fo-rec{font:700 15px/1 var(--display);letter-spacing:.06em;color:#fff;background:rgba(10,6,20,.55);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;margin-top:-2px;text-shadow:none}
 /* reserve the search bar's final height so it doesn't grow when the mic button is added */
 .hsearch>.hs-field,.hsearch>.hs-ai{min-height:50px;box-sizing:border-box}
+/* VS: a see-through energy ring the electricity runs through (left half in one team's color, right half in the other's) */
+.hf-combo .faceoff .fo-vs{width:52px;height:52px;padding:0;margin-top:7px;display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.06) 0,rgba(255,255,255,.02) 55%,rgba(255,255,255,.10) 100%)!important;
+  border:2.5px solid transparent!important;
+  background-clip:padding-box!important;
+  box-shadow:-5px 0 14px -2px color-mix(in srgb,var(--fl) 85%,#fff),5px 0 14px -2px color-mix(in srgb,var(--fr) 85%,#fff),inset 0 0 12px rgba(255,255,255,.35);
+  color:#fff!important;font-size:18px;letter-spacing:.06em;-webkit-text-stroke:.6px rgba(10,6,20,.9);paint-order:stroke fill;text-shadow:0 0 2px #0a0614,0 0 6px rgba(10,6,20,.95),0 0 12px rgba(255,255,255,.55);
+  backdrop-filter:blur(1.5px) brightness(1.15);-webkit-backdrop-filter:blur(1.5px) brightness(1.15);isolation:isolate}
+.hf-combo .faceoff .fo-vs::before{content:"";position:absolute;inset:-2.5px;border-radius:50%;padding:2.5px;background:linear-gradient(90deg,color-mix(in srgb,var(--fl) 88%,#fff) 0 38%,#fff 50%,color-mix(in srgb,var(--fr) 88%,#fff) 62% 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:foRing 2.4s linear infinite}
+@keyframes foRing{0%,100%{opacity:1}50%{opacity:.7}}
+@media (prefers-reduced-motion:reduce){.hf-combo .faceoff .fo-vs::before{animation:none}}

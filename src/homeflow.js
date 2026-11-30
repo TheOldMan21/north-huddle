@@ -126,11 +126,11 @@ function zapDraw(){
   const grad=(al,core)=>{ const gr=g.createLinearGradient(ax,0,bx,0); gr.addColorStop(0,rgb(lite(L,core),al)); gr.addColorStop(.45,rgb(lite(L,core),al)); gr.addColorStop(.5,rgb(lite(L.map((v,i)=>(v+R[i])/2),core+.35),al)); gr.addColorStop(.55,rgb(lite(R,core),al)); gr.addColorStop(1,rgb(lite(R,core),al)); return gr; };
   g.globalCompositeOperation="lighter"; g.lineJoin="round"; g.lineCap="round";
   const line=(pts,w,s,blur,sc)=>{ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]); g.lineWidth=w; g.strokeStyle=s; g.shadowBlur=blur||0; g.shadowColor=sc||"transparent"; g.stroke(); };
-  const span=bx-ax, amp=Math.min(H*.42,span*.22);
+  const span=bx-ax, vsEl=fo.querySelector(".fo-vs"), vr=vsEl?.getBoundingClientRect(), vx=vr?vr.left+vr.width/2-r0.left:0, amp=Math.min(H*.42,span*(vx?.28:.22));
   // soft beam behind everything
   line([[ax,y],[bx,y]],16,grad(.16,0),20,rgb(L,.8));
   for(let k=0;k<4;k++){
-    const main=k===0, pts=zapPath(ax,bx,y,amp*(main?.7:.9+Math.random()*.4));
+    const main=k===0, aa=amp*(main?.55:.75+Math.random()*.35), pts=vx?zapPath(ax,vx,y,aa).concat(zapPath(vx,bx,y,aa).slice(1)):zapPath(ax,bx,y,aa);
     line(pts,main?7:4,grad(main?.5:.3,0),main?18:12,rgb(k%2?R:L,1));
     line(pts,main?2.6:1.4,grad(main?.95:.7,.12));
     if(main) line(pts,.8,"rgba(255,255,255,.7)");
@@ -141,6 +141,7 @@ function zapDraw(){
       line(br,1.8,grad(.6,.1),8,rgb(side<0?L:R,1)); line(br,.5,"rgba(255,255,255,.35)");
     }
   }
+  if(vx){ const pulse=.75+Math.random()*.25, rg=g.createRadialGradient(vx,y,0,vx,y,30); rg.addColorStop(0,`rgba(255,255,255,${.45*pulse})`); rg.addColorStop(.35,rgb(lite(L.map((v,i)=>(v+R[i])/2),.3),.45*pulse)); rg.addColorStop(1,"rgba(0,0,0,0)"); g.shadowBlur=0; g.fillStyle=rg; g.beginPath(); g.arc(vx,y,30,0,Math.PI*2); g.fill(); }
   [[ax,L],[bx,R]].forEach(([x,c])=>{ const rg=g.createRadialGradient(x,y,0,x,y,26); rg.addColorStop(0,rgb(lite(c,.7),.95)); rg.addColorStop(.25,rgb(c,.85)); rg.addColorStop(.6,rgb(c,.3)); rg.addColorStop(1,rgb(c,0)); g.shadowBlur=0; g.fillStyle=rg; g.beginPath(); g.ellipse(x,y,26,15,0,0,Math.PI*2); g.fill(); });
   g.globalCompositeOperation="source-over"; return true;
 }
