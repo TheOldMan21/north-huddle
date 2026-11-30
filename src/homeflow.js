@@ -72,32 +72,33 @@ function hfApply(){
       const tiles=play?.querySelector(".hf-tiles");
       if(tiles){ [fg,cg].forEach(c=>{ if(c&&c.parentElement!==tiles){ c.classList.add("hf-tile"); tiles.appendChild(c); } }); }
     }
-    hfFace();
+    hfStage(next); hfLm();
   }catch(e){ console.warn("homeflow",e); }
   HF.busy=false;
 }
 
-// face-off players: each team's starting QB, built from the stadium body model in team colors with his headshot,
-// standing under the team badge and turned toward the other one (src/stadium.js does the drawing)
-HF.fo={}; HF.foWait={};
-function hfFoQB(ab){
-  if(HF.foWait[ab]) return HF.foWait[ab];
-  return HF.foWait[ab]=fetch("/api/qb?abbr="+encodeURIComponent(ab)).then(r=>r.ok?r.json():null).catch(()=>null).then(async q=>{
-    if(!q||typeof stadPlayer!=="function") return null;
-    const c=TEAM[ab]||["#555","#999","#fff"];
-    const r=await stadPlayer("fo-"+ab,{num:"",c1:c[0],c2:c[1],photo:q.photo,parts:[]}).catch(()=>null);
-    if(!r) return null;
-    return HF.fo[ab]={q, html:`<img class="fo-body" src="${r.body}" alt="">${q.jersey?`<span class="fo-num" style="color:${esc(c[1])}">${esc(q.jersey)}</span>`:""}<span class="fo-head" style="border-color:${esc(c[1])};background:${esc(c[0])}">${q.photo?`<img src="/api/hs?u=${encodeURIComponent(q.photo)}" alt="">`:""}</span>`};
-  });
+// linemen: one gray model (img/field/lineman-u.webp, shading only) tinted to the team color, then the fixed parts
+// (skin, wristbands, cleats, face mask: lineman-f.webp) laid on top; cached per team
+const LM={src:null, out:{}};
+function lmBase(){ return LM.src||(LM.src=Promise.all(["/img/field/lineman-u.webp","/img/field/lineman-f.webp"].map(u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=u; })))); }
+function lmTeam(ab){
+  return LM.out[ab]||(LM.out[ab]=lmBase().then(([u,f])=>{
+    const W=u.naturalWidth,H=u.naturalHeight, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d",{willReadFrequently:true});
+    g.drawImage(u,0,0); const d=g.getImageData(0,0,W,H), p=d.data, c=hex2rgb((TEAM[ab]||["#666"])[0]);
+    for(let i=0;i<p.length;i+=4){ if(!p[i+3]) continue; const t=p[i]/255, s=.22+.78*Math.pow(Math.min(1,t*1.25),1.3), h=Math.pow(Math.max(0,(t-.78)/.22),2)*.45;
+      for(let k=0;k<3;k++){ const b=c[k]*s; p[i+k]=b+(255-b)*h; } }
+    g.putImageData(d,0,0); g.drawImage(f,0,0,W,H); return cv.toDataURL("image/webp",.9);
+  }).catch(()=>null));
 }
-function hfFace(){
-  document.querySelectorAll(".fo-pl[data-foab]").forEach(el=>{
-    const ab=el.dataset.foab, have=HF.fo[ab];
-    const put=h=>{ if(!h||el.dataset.done===ab) return; el.innerHTML=h.html; el.dataset.done=ab; el.classList.add("in");
-      const qb=el.parentElement?.querySelector(`[data-foqb="${ab}"]`); if(qb) qb.textContent=(h.q.jersey?"#"+h.q.jersey+" ":"")+h.q.name; };
-    if(have) put(have); else hfFoQB(ab).then(put);
-  });
+function hfLm(){ document.querySelectorAll("img.fo-lm[data-lmab]").forEach(el=>{ const ab=el.dataset.lmab; if(el.dataset.done===ab) return; el.dataset.done=ab; lmTeam(ab).then(u=>{ if(u&&el.dataset.lmab===ab){ el.src=u; el.classList.add("in"); } }); }); }
+// wide screens: the date sits between the two linemen
+function hfStage(next){
+  const st=next?.querySelector(".fo-stage"), w=next?.querySelector(".gc-when"); if(!st||!w) return;
+  const wide=st.clientWidth>=560;
+  if(wide&&w.parentElement!==st) st.insertBefore(w,st.children[1]||null);
+  else if(!wide&&w.parentElement===st) st.insertAdjacentElement("afterend",w);
 }
+addEventListener("resize",()=>{ const n=document.querySelector(".hf-next"); if(n) hfStage(n); });
 // the full recap opens in the sheet
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-hfrecap]")&&HF.recap){

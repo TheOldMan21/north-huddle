@@ -612,11 +612,15 @@ function ago(iso){
   if(s<60) return "just now"; if(s<3600) return Math.floor(s/60)+"m ago"; if(s<86400) return Math.floor(s/3600)+"h ago";
   const d=Math.floor(s/86400); return d===1?"yesterday":d+"d ago";
 }
+// a lineman in a three-point stance under each badge, recolored to the team in src/homeflow.js (hfLm); flip = faces left
+function linemanImg(ab,flip){ return `<img class="fo-lm${flip?" flip":""}" data-lmab="${esc(ab)}" alt="" aria-hidden="true">`; }
 // next game as a face-off: away team on the left, home team on the right
 function faceOff(g){
-  const side=(ab,nm,r)=>`<div class="fo-side">${badge(ab,true)}<div class="fo-pl${r?" fo-r":""}" data-foab="${esc(ab)}" aria-hidden="true"></div><div class="fo-nm">${esc(nm)}</div><div class="fo-qb" data-foqb="${esc(ab)}"></div></div>`;
-  const us=side(CUR,TEAMS[CUR]?.[1]||CUR,!g.home?0:1), them=side(g.oppAbbr,TEAMS[g.oppAbbr]?.[1]||String(g.opp||"").split(" ").pop(),g.home?0:1);
-  return `<div class="faceoff" aria-label="${esc(NICK()+" "+(g.home?"vs ":"at ")+(g.opp||""))}">${g.home?them:us}<span class="fo-vs">${g.home?"VS":"AT"}</span>${g.home?us:them}</div>`;
+  const side=(ab,nm)=>`<div class="fo-side">${badge(ab,true)}<div class="fo-nm">${esc(nm)}</div></div>`;
+  const us=side(CUR,TEAMS[CUR]?.[1]||CUR), them=side(g.oppAbbr,TEAMS[g.oppAbbr]?.[1]||String(g.opp||"").split(" ").pop());
+  const L=g.home?g.oppAbbr:CUR, R=g.home?CUR:g.oppAbbr, cl=(TEAM[L]||["#888"])[0], cr=(TEAM[R]||["#888"])[0];
+  return `<div class="faceoff" style="--fl:${cl};--fr:${cr}" aria-label="${esc(NICK()+" "+(g.home?"vs ":"at ")+(g.opp||""))}">${g.home?them:us}<span class="fo-vs">${g.home?"VS":"AT"}</span>${g.home?us:them}</div>
+    <div class="fo-stage" aria-hidden="true">${linemanImg(L,0)}${linemanImg(R,1)}</div>`;
 }
 // big, easy-to-spot date for the next game: "THIS SUNDAY" / "SUNDAY, DEC 7" / "7:15 PM CT · ESPN"
 function whenBlock(g){
