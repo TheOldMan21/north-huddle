@@ -119,18 +119,19 @@ function foChance(la,ra){
 // sparks flying off each badge — more, longer and faster for the team more likely to win
 function foSparks(g,cx,cy,rad,c,ch,dt,key){
   const P=ZAP.sp[key]||(ZAP.sp[key]=[]), k=Math.max(0,Math.min(1,(ch-.1)/.75));
-  let n=(1.2+10*k*k)*dt*16; while(n>0){ if(Math.random()<n){ const a=Math.random()*Math.PI*2, sp=40+150*k+Math.random()*60;
-      P.push({x:cx+Math.cos(a)*rad, y:cy+Math.sin(a)*rad, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:0, max:.25+.45*k+Math.random()*.25}); } n-=1; }
+  let n=(1.2+10*k*k)*dt*16; while(n>0){ if(Math.random()<n){ const a=Math.random()*Math.PI*2, sp=70+190*k+Math.random()*90;
+      P.push({x:cx+Math.cos(a)*rad, y:cy+Math.sin(a)*rad, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:0, max:.18+.32*k+Math.random()*.2}); } n-=1; }
   const lite=x=>`rgba(${c.map(v=>Math.round(v+(255-v)*x)).join(",")},`;
   // halo: brighter and wider for the favorite
   const hr=rad+6+14*k, rg=g.createRadialGradient(cx,cy,rad*.8,cx,cy,hr); rg.addColorStop(0,lite(.2)+(.25+.45*k)+")"); rg.addColorStop(1,lite(0)+"0)");
   g.fillStyle=rg; g.beginPath(); g.arc(cx,cy,hr,0,Math.PI*2); g.fill();
+  // each spark: a short straight streak along its path, white-hot at the head, fading to the team color at the tail
   for(let i=P.length-1;i>=0;i--){ const s=P[i]; s.life+=dt; if(s.life>=s.max){ P.splice(i,1); continue; }
-    const f=1-s.life/s.max, x0=s.x, y0=s.y; s.x+=s.vx*dt; s.y+=s.vy*dt; s.vx*=.94; s.vy=s.vy*.94+30*dt;
-    const mx=(x0+s.x)/2+(Math.random()-.5)*6, my=(y0+s.y)/2+(Math.random()-.5)*6;
-    g.beginPath(); g.moveTo(x0,y0); g.lineTo(mx,my); g.lineTo(s.x,s.y);
-    g.lineWidth=1.2+1.6*k*f; g.strokeStyle=lite(.15)+f+")"; g.shadowBlur=6+6*k; g.shadowColor=lite(0)+"1)"; g.stroke();
-    g.lineWidth=.6; g.strokeStyle=`rgba(255,255,255,${f*.8})`; g.shadowBlur=0; g.stroke(); }
+    s.x+=s.vx*dt; s.y+=s.vy*dt; s.vx*=.9; s.vy=s.vy*.9+120*dt;
+    const f=1-s.life/s.max, sp=Math.hypot(s.vx,s.vy)||1, tl=Math.min(16,4+sp*.07)*(.5+.5*f), tx=s.x-s.vx/sp*tl, ty=s.y-s.vy/sp*tl;
+    const gr=g.createLinearGradient(tx,ty,s.x,s.y); gr.addColorStop(0,lite(0)+"0)"); gr.addColorStop(.6,lite(.35)+(.8*f)+")"); gr.addColorStop(1,`rgba(255,255,255,${f})`);
+    g.beginPath(); g.moveTo(tx,ty); g.lineTo(s.x,s.y); g.lineCap="round"; g.lineWidth=1+.9*k; g.strokeStyle=gr; g.shadowBlur=4+4*k; g.shadowColor=lite(.2)+f+")"; g.stroke();
+    if(Math.random()<.85){ g.shadowBlur=0; g.fillStyle=`rgba(255,255,255,${f})`; g.beginPath(); g.arc(s.x,s.y,.7+.6*k*f,0,Math.PI*2); g.fill(); } }
 }
 function zapPath(ax,bx,y,amp){
   // midpoint displacement: big gentle swings with fine jagged detail, pinned at both badges
