@@ -456,9 +456,9 @@ img.av{object-fit:cover}
 .hl-box{margin-left:auto}
 .hl-card{display:flex;flex-direction:column;gap:10px}
 @media(min-width:900px){.hl-vid{flex-basis:230px}}
-/* page background: soft header glow + faint yard lines with edge hash marks (cards stay solid) */
-body{background:linear-gradient(180deg,color-mix(in srgb,var(--purple) 22%,var(--bg)) 0,var(--bg) 420px) no-repeat,var(--bg);isolation:isolate}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+/* page background: clean, with a soft glow under the header (yard lines retired Nov 30) */
+body{background:radial-gradient(120% 420px at 50% -120px,color-mix(in srgb,var(--purple) 26%,var(--bg)) 0,var(--bg) 100%) no-repeat,var(--bg);isolation:isolate}
+body::before{display:none;content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:repeating-linear-gradient(0deg,transparent 0 118px,color-mix(in srgb,var(--fg) 7%,transparent) 118px 120px),
   repeating-linear-gradient(0deg,transparent 0 22px,color-mix(in srgb,var(--fg) 9%,transparent) 22px 24px) left 6px top 0/10px 100% no-repeat,
   repeating-linear-gradient(0deg,transparent 0 22px,color-mix(in srgb,var(--fg) 9%,transparent) 22px 24px) right 6px top 0/10px 100% no-repeat}
@@ -1036,3 +1036,30 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 .hf-next .gw-time{color:#fff}
 .gc-when.today .gw-rel{background:#5EF2D6;color:#062b24}
 @media (max-width:360px){.gw-date{font-size:26px}}
+
+/* top banner (record + next game): night stadium photo fading into deep purple */
+.home-grid .hf-combo{background:
+  linear-gradient(180deg,rgba(20,8,40,.3) 0,color-mix(in srgb,var(--purple) 55%,transparent) 14%,color-mix(in srgb,var(--purple) 82%,transparent) 26%,color-mix(in srgb,var(--purple) 88%,#000) 40%,color-mix(in srgb,var(--purple) 72%,#000) 100%),
+  url(/img/field/stadium.jpg) center 0/auto 62% no-repeat,#120a24!important;
+  border:1px solid rgba(255,255,255,.08);box-shadow:0 14px 34px -14px color-mix(in srgb,var(--purple) 70%,#000),0 2px 6px rgba(0,0,0,.08)}
+@media (min-width:700px){.home-grid .hf-combo{background-size:auto,100% auto,auto!important}}
+.hf-combo .hero-word,.hf-combo .hero::after{display:none!important}
+.hf-combo .pill{background:rgba(20,8,40,.35)!important;border:1px solid rgba(255,255,255,.16);font-size:12.5px!important;padding:3px 8px!important;backdrop-filter:blur(2px)}
+.hf-combo .hero .rec,.hf-combo .hero .t1,.hf-combo .hero h1{text-shadow:0 2px 10px rgba(0,0,0,.45)}
+.hf-combo>.game-card.hf-next{border-top:0!important;margin:6px 0 0!important;padding:16px 18px 18px!important;background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) top center/calc(100% - 36px) 1px no-repeat!important}
+.hf-next .gc-head .chip.up{display:none}
+.hf-next .gc-head .label{color:rgba(255,255,255,.75)!important;letter-spacing:.14em;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.faceoff{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:14px 0 4px;text-align:center}
+.fo-side{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.fo-side .tb,.fo-side .tb.lg{width:66px;height:66px;font-size:19px;border-width:4px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.fo-nm{font:800 18px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fo-vs{font:800 14px var(--display);letter-spacing:.12em;color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 10px}
+.game-card:not(.hf-next) .fo-nm{color:var(--fg)}.game-card:not(.hf-next) .fo-vs{color:var(--muted);border-color:var(--line)}
+.hf-next .gc-when{background:transparent!important;border:0!important;text-align:center;padding:8px 0 4px!important;margin:10px 0 2px!important}
+.hf-next .gw-date{font-size:34px}
+.hf-next>.sub{text-align:center}
+.hf-next .countdown{display:flex!important;justify-content:center;gap:0!important;margin:10px auto 14px;background:rgba(0,0,0,.2);border-radius:12px;width:max-content;max-width:100%;padding:4px 6px}
+.hf-next .cd{background:transparent!important;padding:4px 16px!important;min-width:0!important;border-right:1px solid rgba(255,255,255,.14);border-radius:0}
+.hf-next .cd:last-child{border-right:0}
+.hf-next .cd b{font-size:22px}
+.hf-next .cd span{font-size:10.5px}

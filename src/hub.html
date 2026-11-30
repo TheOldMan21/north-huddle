@@ -612,6 +612,12 @@ function ago(iso){
   if(s<60) return "just now"; if(s<3600) return Math.floor(s/60)+"m ago"; if(s<86400) return Math.floor(s/3600)+"h ago";
   const d=Math.floor(s/86400); return d===1?"yesterday":d+"d ago";
 }
+// next game as a face-off: away team on the left, home team on the right
+function faceOff(g){
+  const side=(ab,nm)=>`<div class="fo-side">${badge(ab,true)}<div class="fo-nm">${esc(nm)}</div></div>`;
+  const us=side(CUR,TEAMS[CUR]?.[1]||CUR), them=side(g.oppAbbr,TEAMS[g.oppAbbr]?.[1]||String(g.opp||"").split(" ").pop());
+  return `<div class="faceoff" aria-label="${esc(NICK()+" "+(g.home?"vs ":"at ")+(g.opp||""))}">${g.home?them:us}<span class="fo-vs">${g.home?"VS":"AT"}</span>${g.home?us:them}</div>`;
+}
 // big, easy-to-spot date for the next game: "THIS SUNDAY" / "SUNDAY, DEC 7" / "7:15 PM CT · ESPN"
 function whenBlock(g){
   const tz="America/Chicago", t=gameTime(g); if(!t) return "";
@@ -672,7 +678,7 @@ function renderHome(){
   if(live) h+=`<div class="card game-card"><div class="gc-head"><span class="label">Week ${esc(live.week)} · In progress</span>${resultChip(live)}</div>
       <div class="score num">${badge(CUR)} ${esc(live.us??0)} <span class="sub">–</span> ${esc(live.them??0)} ${badge(live.oppAbbr)}</div><div class="sub">${esc(live.note||"")}</div></div>`;
   if(next) h+=`<div class="card game-card"><div class="gc-head"><span class="label">Next game · Week ${esc(next.week)}</span>${resultChip(next)}</div>
-      <div class="matchup">${badge(next.oppAbbr,true)}<div class="opp">${oppLine(next)}</div></div>
+      ${faceOff(next)}
       ${whenBlock(next)}
       <div class="sub">${esc(next.venue||"")}</div>
       <div class="countdown" id="countdown" data-t="${gameTime(next)}"></div></div>`;
