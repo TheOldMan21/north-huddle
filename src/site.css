@@ -1024,3 +1024,15 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 .tf-wring{fill:none;stroke-width:3}.tf-wring.ok{stroke:#4CC38A}.tf-wring.no{stroke:#ff6b6b}.tf-wring.int{stroke:#fff}
 .tf-tl{fill:#FFC62F;font:800 10px var(--display);letter-spacing:.08em}
 .tf-tn{fill:#fff;font:700 11px var(--display)}
+
+/* next game: the date stands out */
+.gc-when{margin:12px 0 6px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--surface) 92%,var(--purple));border-left:4px solid var(--gold)}
+.gw-rel{display:inline-block;font:800 11px var(--display);letter-spacing:.12em;text-transform:uppercase;background:var(--gold);color:var(--on-gold);padding:3px 8px;border-radius:999px;margin-bottom:4px}
+.gw-date{font:800 30px/1.05 var(--display);letter-spacing:.01em;text-transform:uppercase;color:var(--fg)}
+.gw-time{font:700 16px var(--display);letter-spacing:.03em;color:var(--muted);margin-top:2px}
+.gw-time span{opacity:.6}
+.hf-next .gc-when{background:rgba(255,255,255,.1)}
+.hf-next .gw-date{color:var(--gold)}
+.hf-next .gw-time{color:#fff}
+.gc-when.today .gw-rel{background:#5EF2D6;color:#062b24}
+@media (max-width:360px){.gw-date{font-size:26px}}
