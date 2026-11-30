@@ -80,14 +80,24 @@ function hfApply(){
 // linemen: one gray model (img/field/lineman-u.webp, shading only) tinted to the team color, then the fixed parts
 // (skin, wristbands, cleats, face mask: lineman-f.webp) laid on top; cached per team
 const LM={src:null, out:{}};
-function lmBase(){ return LM.src||(LM.src=Promise.all(["/img/field/lineman-u.webp?v=2","/img/field/lineman-f.webp?v=2"].map(u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=u; })))); }
+function lmBase(){ return LM.src||(LM.src=Promise.all(["/img/field/lineman-u.webp?v=2","/img/field/lineman-a.webp?v=1","/img/field/lineman-f.webp?v=2"].map(u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=u; })))); }
+// paint a gray shading layer in one color, keeping its light and shadow
+function lmTint(img,c,W,H){
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d",{willReadFrequently:true});
+  g.drawImage(img,0,0,W,H); const d=g.getImageData(0,0,W,H), p=d.data;
+  for(let i=0;i<p.length;i+=4){ if(!p[i+3]) continue; const t=p[i]/255, s=.22+.78*Math.pow(Math.min(1,t*1.25),1.3), hl=Math.pow(Math.max(0,(t-.78)/.22),2)*.45;
+    for(let k=0;k<3;k++){ const b=c[k]*s; p[i+k]=b+(255-b)*hl; } }
+  g.putImageData(d,0,0); return cv;
+}
 function lmTeam(ab){
-  return LM.out[ab]||(LM.out[ab]=lmBase().then(([u,f])=>{
-    const W=u.naturalWidth,H=u.naturalHeight, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d",{willReadFrequently:true});
-    g.drawImage(u,0,0); const d=g.getImageData(0,0,W,H), p=d.data, c=hex2rgb((TEAM[ab]||["#666"])[0]);
-    for(let i=0;i<p.length;i+=4){ if(!p[i+3]) continue; const t=p[i]/255, s=.22+.78*Math.pow(Math.min(1,t*1.25),1.3), h=Math.pow(Math.max(0,(t-.78)/.22),2)*.45;
-      for(let k=0;k<3;k++){ const b=c[k]*s; p[i+k]=b+(255-b)*h; } }
-    g.putImageData(d,0,0); g.drawImage(f,0,0,W,H); return cv.toDataURL("image/webp",.9);
+  return LM.out[ab]||(LM.out[ab]=lmBase().then(([u,acc,f])=>{
+    const W=u.naturalWidth,H=u.naturalHeight, T=TEAM[ab]||["#666","#ccc","#fff"], c1=hex2rgb(T[0]);
+    // stripes in the secondary color; if it is too close to the main color, use the third one (or white)
+    const dist=(x,y)=>Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]);
+    let c2=hex2rgb(T[1]||"#fff"); if(dist(c1,c2)<70){ const c3=hex2rgb(T[2]||"#fff"); c2=dist(c1,c3)>=70?c3:[245,245,245]; }
+    const cv=lmTint(u,c1,W,H), g=cv.getContext("2d");
+    g.drawImage(lmTint(acc,c2,W,H),0,0); g.drawImage(f,0,0,W,H);
+    return cv.toDataURL("image/webp",.9);
   }).catch(()=>null));
 }
 function hfLm(){ document.querySelectorAll("img.fo-lm[data-lmab]").forEach(el=>{ const ab=el.dataset.lmab; if(el.dataset.done===ab) return; el.dataset.done=ab; lmTeam(ab).then(u=>{ if(u&&el.dataset.lmab===ab){ el.src=u; el.classList.add("in"); } }); }); }
