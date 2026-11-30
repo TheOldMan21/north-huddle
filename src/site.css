@@ -1064,3 +1064,20 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 .hf-next .cd span{font-size:10.5px}
 .hf-combo .fo-nm,.hf-combo .gw-date,.hf-combo .gw-time,.hf-combo>.hf-next>.sub{text-shadow:0 2px 8px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.5)}
 .hf-combo .fo-vs{background:rgba(20,8,40,.45)}
+
+/* face-off players under the badges (starting QBs, turned toward each other) */
+.fo-pl{position:relative;width:78px;aspect-ratio:257/541;margin:-4px 0 -8px;opacity:0;transition:opacity .4s;transform:perspective(500px) rotateY(-22deg);transform-origin:50% 100%}
+.fo-pl.fo-r{transform:perspective(500px) rotateY(22deg) scaleX(-1)}
+.fo-pl.in{opacity:1}
+.fo-pl:empty{height:0;margin:0}
+.fo-body{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+.fo-head{position:absolute;left:50%;top:17.2%;width:60%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2.5px solid;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.fo-head img{width:100%;height:100%;object-fit:cover;object-position:50% 8%;transform:scale(1.15);transform-origin:50% 10%}
+.fo-r .fo-head img{transform:scaleX(-1) scale(1.15)}
+.fo-pl::after{content:"";position:absolute;left:8%;right:8%;bottom:-3%;height:6%;border-radius:50%;background:radial-gradient(rgba(0,0,0,.45),transparent 70%);z-index:-1}
+.fo-qb{font:600 12.5px var(--body);color:rgba(255,255,255,.8);text-shadow:0 1px 6px rgba(0,0,0,.6);min-height:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.faceoff{align-items:end}.fo-vs{align-self:center}
+@media (min-width:700px){.fo-pl{width:96px}}
+.fo-num{position:absolute;left:50%;top:39.9%;transform:translate(-50%,-50%);font:800 19px/1 var(--display);-webkit-text-stroke:.6px rgba(255,255,255,.85);paint-order:stroke}
+.fo-r .fo-num{transform:translate(-50%,-50%) scaleX(-1)}
+@media (min-width:700px){.fo-num{font-size:24px}}

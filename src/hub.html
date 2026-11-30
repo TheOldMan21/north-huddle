@@ -614,8 +614,8 @@ function ago(iso){
 }
 // next game as a face-off: away team on the left, home team on the right
 function faceOff(g){
-  const side=(ab,nm)=>`<div class="fo-side">${badge(ab,true)}<div class="fo-nm">${esc(nm)}</div></div>`;
-  const us=side(CUR,TEAMS[CUR]?.[1]||CUR), them=side(g.oppAbbr,TEAMS[g.oppAbbr]?.[1]||String(g.opp||"").split(" ").pop());
+  const side=(ab,nm,r)=>`<div class="fo-side">${badge(ab,true)}<div class="fo-pl${r?" fo-r":""}" data-foab="${esc(ab)}" aria-hidden="true"></div><div class="fo-nm">${esc(nm)}</div><div class="fo-qb" data-foqb="${esc(ab)}"></div></div>`;
+  const us=side(CUR,TEAMS[CUR]?.[1]||CUR,!g.home?0:1), them=side(g.oppAbbr,TEAMS[g.oppAbbr]?.[1]||String(g.opp||"").split(" ").pop(),g.home?0:1);
   return `<div class="faceoff" aria-label="${esc(NICK()+" "+(g.home?"vs ":"at ")+(g.opp||""))}">${g.home?them:us}<span class="fo-vs">${g.home?"VS":"AT"}</span>${g.home?us:them}</div>`;
 }
 // big, easy-to-spot date for the next game: "THIS SUNDAY" / "SUNDAY, DEC 7" / "7:15 PM CT · ESPN"

@@ -72,8 +72,31 @@ function hfApply(){
       const tiles=play?.querySelector(".hf-tiles");
       if(tiles){ [fg,cg].forEach(c=>{ if(c&&c.parentElement!==tiles){ c.classList.add("hf-tile"); tiles.appendChild(c); } }); }
     }
+    hfFace();
   }catch(e){ console.warn("homeflow",e); }
   HF.busy=false;
+}
+
+// face-off players: each team's starting QB, built from the stadium body model in team colors with his headshot,
+// standing under the team badge and turned toward the other one (src/stadium.js does the drawing)
+HF.fo={}; HF.foWait={};
+function hfFoQB(ab){
+  if(HF.foWait[ab]) return HF.foWait[ab];
+  return HF.foWait[ab]=fetch("/api/qb?abbr="+encodeURIComponent(ab)).then(r=>r.ok?r.json():null).catch(()=>null).then(async q=>{
+    if(!q||typeof stadPlayer!=="function") return null;
+    const c=TEAM[ab]||["#555","#999","#fff"];
+    const r=await stadPlayer("fo-"+ab,{num:"",c1:c[0],c2:c[1],photo:q.photo,parts:[]}).catch(()=>null);
+    if(!r) return null;
+    return HF.fo[ab]={q, html:`<img class="fo-body" src="${r.body}" alt="">${q.jersey?`<span class="fo-num" style="color:${esc(c[1])}">${esc(q.jersey)}</span>`:""}<span class="fo-head" style="border-color:${esc(c[1])};background:${esc(c[0])}">${q.photo?`<img src="/api/hs?u=${encodeURIComponent(q.photo)}" alt="">`:""}</span>`};
+  });
+}
+function hfFace(){
+  document.querySelectorAll(".fo-pl[data-foab]").forEach(el=>{
+    const ab=el.dataset.foab, have=HF.fo[ab];
+    const put=h=>{ if(!h||el.dataset.done===ab) return; el.innerHTML=h.html; el.dataset.done=ab; el.classList.add("in");
+      const qb=el.parentElement?.querySelector(`[data-foqb="${ab}"]`); if(qb) qb.textContent=(h.q.jersey?"#"+h.q.jersey+" ":"")+h.q.name; };
+    if(have) put(have); else hfFoQB(ab).then(put);
+  });
 }
 // the full recap opens in the sheet
 document.addEventListener("click",e=>{
