@@ -616,7 +616,7 @@ function ago(iso){
 function linemanImg(ab,flip){ return `<img class="fo-lm${flip?" flip":""}" data-lmab="${esc(ab)}" alt="" aria-hidden="true">`; }
 // next game as a face-off: away team on the left, home team on the right
 function faceOff(g){
-  const side=(ab,nm)=>`<div class="fo-side">${badge(ab,true)}<div class="fo-nm">${esc(nm)}</div></div>`;
+  const side=(ab,nm)=>`<div class="fo-side">${badge(ab,true)}<div class="fo-nm">${esc(nm)}</div><div class="fo-rec" data-forec="${esc(ab)}">${ab===CUR&&S.meta?.record?esc(S.meta.record):"&nbsp;"}</div></div>`;
   const us=side(CUR,TEAMS[CUR]?.[1]||CUR), them=side(g.oppAbbr,TEAMS[g.oppAbbr]?.[1]||String(g.opp||"").split(" ").pop());
   const L=g.home?g.oppAbbr:CUR, R=g.home?CUR:g.oppAbbr, cl=(TEAM[L]||["#888"])[0], cr=(TEAM[R]||["#888"])[0];
   return `<div class="faceoff" style="--fl:${cl};--fr:${cr}" aria-label="${esc(NICK()+" "+(g.home?"vs ":"at ")+(g.opp||""))}"><canvas class="fo-zap" aria-hidden="true"></canvas>${g.home?them:us}<span class="fo-vs">${g.home?"VS":"AT"}</span>${g.home?us:them}</div>

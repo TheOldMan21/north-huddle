@@ -72,7 +72,7 @@ function hfApply(){
       const tiles=play?.querySelector(".hf-tiles");
       if(tiles){ [fg,cg].forEach(c=>{ if(c&&c.parentElement!==tiles){ c.classList.add("hf-tile"); tiles.appendChild(c); } }); }
     }
-    hfStage(next); hfLm(); hfZap();
+    hfStage(next); hfLm(); hfZap(); hfRec();
   }catch(e){ console.warn("homeflow",e); }
   HF.busy=false;
 }
@@ -142,6 +142,19 @@ function hfZap(){
   if(ZAP.raf) return;
   const tick=ts=>{ if(ts-ZAP.t>60&&ZAP.vis&&!document.hidden){ ZAP.t=ts; if(!zapDraw()){ ZAP.raf=0; ZAP.el=null; return; } } ZAP.raf=requestAnimationFrame(tick); };
   ZAP.raf=requestAnimationFrame(tick);
+}
+// both teams' records under their names, from the live standings feed (/api/standings, 10-minute edge cache)
+const REC={at:0, map:null, wait:null};
+function recLoad(){
+  if(REC.map&&Date.now()-REC.at<10*60e3) return Promise.resolve(REC.map);
+  return REC.wait||(REC.wait=fetch("/api/standings").then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{ REC.wait=null; if(!d?.divisions) return REC.map;
+    const m={}; Object.values(d.divisions).flat().forEach(t=>{ m[t.abbr]=`${t.w}-${t.l}${t.t?"-"+t.t:""}`; }); m.WAS=m.WAS||m.WSH; m.WSH=m.WSH||m.WAS; m.LA=m.LA||m.LAR;
+    REC.map=m; REC.at=Date.now(); return m; }));
+}
+function hfRec(){
+  const els=[...document.querySelectorAll(".fo-rec[data-forec]")]; if(!els.length) return;
+  const put=m=>els.forEach(el=>{ const ab=el.dataset.forec, r=(ab===CUR&&S.meta?.record)||m?.[ab]; if(r&&el.textContent!==r) el.textContent=r; });
+  put(REC.map); recLoad().then(put);
 }
 // wide screens: the date sits between the two linemen
 function hfStage(next){
