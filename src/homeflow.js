@@ -177,7 +177,7 @@ function zapDraw(){
   [[ax,L],[bx,R]].forEach(([x,c])=>{ const rg=g.createRadialGradient(x,y,0,x,y,26); rg.addColorStop(0,rgb(lite(c,.7),.95)); rg.addColorStop(.25,rgb(c,.85)); rg.addColorStop(.6,rgb(c,.3)); rg.addColorStop(1,rgb(c,0)); g.shadowBlur=0; g.fillStyle=rg; g.beginPath(); g.ellipse(x,y,26,15,0,0,Math.PI*2); g.fill(); });
   const recs=fo.querySelectorAll(".fo-rec[data-forec]"), la=recs[0]?.dataset.forec, ra=recs[1]?.dataset.forec;
   if(la&&ra){ const now=performance.now(), dt=Math.min(.12,ZAP.last?(now-ZAP.last)/1000:.06); ZAP.last=now; const ch=foChance(la,ra);
-    if(ZAP.chKey!==la+ra+ch.l.toFixed(2)){ ZAP.chKey=la+ra+ch.l.toFixed(2); fo.dataset.chance=`${Math.round(ch.l*100)}-${Math.round(ch.r*100)}`; fo.title=ch.src?`Win chance (${ch.src==="ESPN"?"ESPN projection":"from the records"}): ${TEAMS[la]?.[1]||la} ${Math.round(ch.l*100)}%, ${TEAMS[ra]?.[1]||ra} ${Math.round(ch.r*100)}%`:""; }
+    if(ZAP.chKey!==la+ra+ch.l.toFixed(2)||fo.dataset.chance==null||(ch.src&&fo.querySelector(".fo-pct:empty"))){ ZAP.chKey=la+ra+ch.l.toFixed(2); fo.dataset.chance=`${Math.round(ch.l*100)}-${Math.round(ch.r*100)}`; fo.querySelectorAll(".fo-pct").forEach(el=>{ const v=el.dataset.fopct===la?ch.l:ch.r; el.innerHTML=ch.src?`<b>${Math.round(v*100)}%</b><small>to win</small>`:""; el.classList.toggle("fav",v>.5); }); fo.title=ch.src?`Win chance (${ch.src==="ESPN"?"ESPN projection":"from the records"}): ${TEAMS[la]?.[1]||la} ${Math.round(ch.l*100)}%, ${TEAMS[ra]?.[1]||ra} ${Math.round(ch.r*100)}%`:""; }
     const ar=a.width/2, br=b.width/2;
     foSparks(g,a.left+ar-r0.left,y,ar,L,ch.l,dt,"l"); foSparks(g,b.left+br-r0.left,y,br,R,ch.r,dt,"r"); }
   g.shadowBlur=0; g.globalCompositeOperation="source-over"; return true;

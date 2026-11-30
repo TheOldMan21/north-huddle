@@ -1093,3 +1093,12 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:foRing 2.4s linear infinite}
 @keyframes foRing{0%,100%{opacity:1}50%{opacity:.7}}
 @media (prefers-reduced-motion:reduce){.hf-combo .faceoff .fo-vs::before{animation:none}}
+/* win chance on the outer side of each badge */
+.fo-bw{position:relative;display:inline-block}
+.fo-pct{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;line-height:1;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap;pointer-events:none}
+.fo-pct.out-l{right:calc(100% + 8px)}.fo-pct.out-r{left:calc(100% + 8px)}
+.fo-pct b{font:800 20px/1 var(--display);opacity:.8}
+.fo-pct small{font:700 9.5px/1.2 var(--display);letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.fo-pct.fav b{font-size:24px;opacity:1;color:var(--gold)}
+.fo-pct.fav small{opacity:.9}
+@media (max-width:360px){.fo-pct b{font-size:16px}.fo-pct.fav b{font-size:19px}.fo-pct.out-l{right:calc(100% + 4px)}.fo-pct.out-r{left:calc(100% + 4px)}}
