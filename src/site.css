@@ -1039,10 +1039,9 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 
 /* top banner (record + next game): night stadium photo fading into deep purple */
 .home-grid .hf-combo{background:
-  linear-gradient(180deg,rgba(20,8,40,.3) 0,color-mix(in srgb,var(--purple) 55%,transparent) 14%,color-mix(in srgb,var(--purple) 82%,transparent) 26%,color-mix(in srgb,var(--purple) 88%,#000) 40%,color-mix(in srgb,var(--purple) 72%,#000) 100%),
-  url(/img/field/stadium.jpg) center 0/auto 62% no-repeat,#120a24!important;
+  linear-gradient(180deg,rgba(20,8,40,.35) 0,color-mix(in srgb,var(--purple) 62%,transparent) 20%,color-mix(in srgb,var(--purple) 72%,transparent) 45%,color-mix(in srgb,var(--purple) 58%,transparent) 70%,rgba(15,8,30,.5) 100%),
+  url(/img/field/stadium.jpg) center top/cover no-repeat,#120a24!important;
   border:1px solid rgba(255,255,255,.08);box-shadow:0 14px 34px -14px color-mix(in srgb,var(--purple) 70%,#000),0 2px 6px rgba(0,0,0,.08)}
-@media (min-width:700px){.home-grid .hf-combo{background-size:auto,100% auto,auto!important}}
 .hf-combo .hero-word,.hf-combo .hero::after{display:none!important}
 .hf-combo .pill{background:rgba(20,8,40,.35)!important;border:1px solid rgba(255,255,255,.16);font-size:12.5px!important;padding:3px 8px!important;backdrop-filter:blur(2px)}
 .hf-combo .hero .rec,.hf-combo .hero .t1,.hf-combo .hero h1{text-shadow:0 2px 10px rgba(0,0,0,.45)}
@@ -1063,3 +1062,5 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 .hf-next .cd:last-child{border-right:0}
 .hf-next .cd b{font-size:22px}
 .hf-next .cd span{font-size:10.5px}
+.hf-combo .fo-nm,.hf-combo .gw-date,.hf-combo .gw-time,.hf-combo>.hf-next>.sub{text-shadow:0 2px 8px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.5)}
+.hf-combo .fo-vs{background:rgba(20,8,40,.45)}
