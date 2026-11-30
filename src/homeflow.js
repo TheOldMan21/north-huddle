@@ -141,8 +141,9 @@ function foSparks(g,cx,cy,rad,c,ch,dt,key){
   for(let i=P.length-1;i>=0;i--){ const s=P[i]; s.life+=dt; if(s.life>=s.max){ P.splice(i,1); continue; }
     const f=(1-s.life/s.max)*(Math.random()<.2?.45:1);   // flicker
     [s.pts,...s.forks].forEach((pts,j)=>{ const w=j?.6:1;
-      path(pts); g.lineWidth=(2.6+2.2*k)*w; g.strokeStyle=lite(.1)+(.55*f)+")"; g.shadowBlur=8+8*k; g.shadowColor=lite(0)+"1)"; g.stroke();
-      path(pts); g.lineWidth=(1+.5*k)*w; g.strokeStyle=`rgba(255,255,255,${.95*f})`; g.shadowBlur=0; g.stroke(); }); }
+      path(pts); g.strokeStyle=lite(0)+(.14*f)+")"; g.lineWidth=(9+8*k)*w; g.stroke();
+      g.lineWidth=(2.6+2.2*k)*w; g.strokeStyle=lite(.1)+(.6*f)+")"; g.stroke();
+      g.lineWidth=(1+.5*k)*w; g.strokeStyle=`rgba(255,255,255,${.95*f})`; g.stroke(); }); }
 }
 function zapPath(ax,bx,y,amp){
   // midpoint displacement: big gentle swings with fine jagged detail, pinned at both badges
@@ -152,18 +153,27 @@ function zapPath(ax,bx,y,amp){
 }
 function zapDraw(){
   const cv=ZAP.el, fo=cv?.parentElement; if(!cv||!fo?.isConnected) return false;
-  const bs=fo.querySelectorAll(".fo-side .tb"); if(bs.length<2) return true;
-  const dpr=Math.min(2,devicePixelRatio||1), W=cv.clientWidth, H=cv.clientHeight; if(!W) return true;
+  const now0=performance.now();
+  if(!ZAP.geo||ZAP.geo.cv!==cv||now0-ZAP.geo.at>2000){   // measure the layout once in a while, never every frame
+    const bs=fo.querySelectorAll(".fo-side .tb"); if(bs.length<2) return true;
+    const W=cv.clientWidth, H=cv.clientHeight; if(!W) return true;
+    const r0=cv.getBoundingClientRect(), a0=bs[0].getBoundingClientRect(), b0=bs[1].getBoundingClientRect(), vr=fo.querySelector(".fo-vs")?.getBoundingClientRect(), st=getComputedStyle(fo);
+    const rel=r=>({left:r.left-r0.left, right:r.right-r0.left, top:r.top-r0.top, width:r.width, height:r.height});
+    ZAP.geo={cv, at:now0, W, H, a:rel(a0), b:rel(b0), vx:vr?vr.left+vr.width/2-r0.left:0, L:zapCol(st.getPropertyValue("--fl").trim()), R:zapCol(st.getPropertyValue("--fr").trim())};
+  }
+  const G=ZAP.geo, W=G.W, H=G.H, dpr=Math.min(1.5,devicePixelRatio||1);
   if(cv.width!==Math.round(W*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
   const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
-  const r0=cv.getBoundingClientRect(), a=bs[0].getBoundingClientRect(), b=bs[1].getBoundingClientRect();
-  const y=(a.top+a.height/2)-r0.top, ax=a.right-r0.left-6, bx=b.left-r0.left+6; if(bx-ax<20) return true;
-  const st=getComputedStyle(fo), L=zapCol(st.getPropertyValue("--fl").trim()), R=zapCol(st.getPropertyValue("--fr").trim());
+  const a=G.a, b=G.b, r0={left:0,top:0};
+  const y=a.top+a.height/2, ax=a.right-6, bx=b.left+6; if(bx-ax<20) return true;
+  const L=G.L, R=G.R;
   const rgb=(c,al)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${al})`, lite=(c,k)=>c.map(v=>v+(255-v)*k);
   const grad=(al,core)=>{ const gr=g.createLinearGradient(ax,0,bx,0); gr.addColorStop(0,rgb(lite(L,core),al)); gr.addColorStop(.45,rgb(lite(L,core),al)); gr.addColorStop(.5,rgb(lite(L.map((v,i)=>(v+R[i])/2),core+.35),al)); gr.addColorStop(.55,rgb(lite(R,core),al)); gr.addColorStop(1,rgb(lite(R,core),al)); return gr; };
   g.globalCompositeOperation="lighter"; g.lineJoin="round"; g.lineCap="round";
-  const line=(pts,w,s,blur,sc)=>{ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]); g.lineWidth=w; g.strokeStyle=s; g.shadowBlur=blur||0; g.shadowColor=sc||"transparent"; g.stroke(); };
-  const span=bx-ax, vsEl=fo.querySelector(".fo-vs"), vr=vsEl?.getBoundingClientRect(), vx=vr?vr.left+vr.width/2-r0.left:0, amp=Math.min(H*.42,span*(vx?.28:.22));
+  const line=(pts,w,s,blur,sc)=>{ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]);
+    if(blur){ g.strokeStyle=sc; g.globalAlpha=.10; g.lineWidth=w+blur*1.1; g.stroke(); g.globalAlpha=.18; g.lineWidth=w+blur*.5; g.stroke(); g.globalAlpha=1; }   // cheap glow (no shadowBlur)
+    g.lineWidth=w; g.strokeStyle=s; g.stroke(); };
+  const span=bx-ax, vx=G.vx, amp=Math.min(H*.42,span*(vx?.28:.22));
   // soft beam behind everything
   line([[ax,y],[bx,y]],16,grad(.16,0),20,rgb(L,.8));
   for(let k=0;k<4;k++){
@@ -193,7 +203,8 @@ function hfZap(){
   if(typeof IntersectionObserver!=="undefined"){ ZAP.io=new IntersectionObserver(es=>{ ZAP.vis=es[0].isIntersecting; }); ZAP.io.observe(cv); }
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){ requestAnimationFrame(zapDraw); return; }
   if(ZAP.raf) return;
-  const tick=ts=>{ if(ts-ZAP.t>60&&ZAP.vis&&!document.hidden){ ZAP.t=ts; if(!zapDraw()){ ZAP.raf=0; ZAP.el=null; return; } } ZAP.raf=requestAnimationFrame(tick); };
+  if(!ZAP.sc){ ZAP.sc=1; addEventListener("scroll",()=>{ ZAP.scrollAt=performance.now(); },{passive:true}); addEventListener("resize",()=>{ ZAP.geo=null; }); }
+  const tick=ts=>{ if(ts-ZAP.t>60&&ZAP.vis&&!document.hidden&&!(ts-(ZAP.scrollAt||0)<140)){ ZAP.t=ts; if(!zapDraw()){ ZAP.raf=0; ZAP.el=null; return; } } ZAP.raf=requestAnimationFrame(tick); };
   ZAP.raf=requestAnimationFrame(tick);
 }
 // both teams' records under their names, from the live standings feed (/api/standings, 10-minute edge cache)
