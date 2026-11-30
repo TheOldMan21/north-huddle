@@ -79,7 +79,10 @@ function hfApply(){
 
 // linemen: one gray model (img/field/lineman-u.webp, shading only) tinted to the team color, then the fixed parts
 // (skin, wristbands, cleats, face mask: lineman-f.webp) laid on top; cached per team
-const LM={src:null, out:{}};
+var LM=window.LM||{src:null, out:{}, url:{}, ver:"v4"};
+// the finished picture per team is kept in memory and on the device, so redraws and later visits show it instantly (no fade-in flash)
+function lmKey(ab){ const T=TEAM[ab]||[]; return "nh_lm_v4_"+ab+"_"+T.slice(0,3).join("").replace(/#/g,""); }
+function lmCached(ab){ if(!LM){ try{ return localStorage.getItem(lmKey(ab)); }catch(e){ return null; } } if(LM.url[ab]) return LM.url[ab]; try{ const u=localStorage.getItem(lmKey(ab)); if(u){ LM.url[ab]=u; return u; } }catch(e){} return null; }
 function lmBase(){ return LM.src||(LM.src=Promise.all(["/img/field/lineman-u.webp?v=2","/img/field/lineman-a.webp?v=3","/img/field/lineman-f.webp?v=4"].map(u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=u; })))); }
 // paint a gray shading layer in one color, keeping its light and shadow
 function lmTint(img,c,W,H){
@@ -97,10 +100,12 @@ function lmTeam(ab){
     let c2=hex2rgb(T[1]||"#fff"); if(dist(c1,c2)<70){ const c3=hex2rgb(T[2]||"#fff"); c2=dist(c1,c3)>=70?c3:[245,245,245]; }
     const cv=lmTint(u,c1,W,H), g=cv.getContext("2d");
     g.drawImage(lmTint(acc,c2,W,H),0,0); g.drawImage(f,0,0,W,H);
-    return cv.toDataURL("image/webp",.9);
+    const url=cv.toDataURL("image/webp",.85); LM.url[ab]=url;
+    try{ Object.keys(localStorage).filter(k=>k.startsWith("nh_lm_")&&k.split("_")[3]===ab&&k!==lmKey(ab)).forEach(k=>localStorage.removeItem(k)); localStorage.setItem(lmKey(ab),url); }catch(e){}
+    return url;
   }).catch(()=>null));
 }
-function hfLm(){ document.querySelectorAll("img.fo-lm[data-lmab]").forEach(el=>{ const ab=el.dataset.lmab; if(el.dataset.done===ab) return; el.dataset.done=ab; lmTeam(ab).then(u=>{ if(u&&el.dataset.lmab===ab){ el.src=u; el.classList.add("in"); } }); }); }
+function hfLm(){ document.querySelectorAll("img.fo-lm[data-lmab]").forEach(el=>{ const ab=el.dataset.lmab; if(el.dataset.done===ab) return; el.dataset.done=ab; const c=lmCached(ab); if(c){ el.src=c; el.classList.add("in"); return; } lmTeam(ab).then(u=>{ if(u&&el.dataset.lmab===ab){ el.src=u; el.classList.add("in"); } }); }); }
 // electricity between the two badges: a few crackling arcs with little branches, each side glowing in its team's
 // color and white-hot in the middle, redrawn ~16 times a second while on screen (one still frame with reduced motion)
 const ZAP={el:null, t:0, raf:0, vis:true, io:null, sp:{}, last:0};
@@ -184,7 +189,7 @@ function zapDraw(){
 }
 function hfZap(){
   const cv=document.querySelector(".hf-next .fo-zap"); if(!cv||cv===ZAP.el) return;
-  ZAP.el=cv; ZAP.io?.disconnect();
+  ZAP.el=cv; ZAP.io?.disconnect(); try{ zapDraw(); }catch(e){}
   if(typeof IntersectionObserver!=="undefined"){ ZAP.io=new IntersectionObserver(es=>{ ZAP.vis=es[0].isIntersecting; }); ZAP.io.observe(cv); }
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){ requestAnimationFrame(zapDraw); return; }
   if(ZAP.raf) return;

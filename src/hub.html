@@ -630,7 +630,7 @@ function ago(iso){
   const d=Math.floor(s/86400); return d===1?"yesterday":d+"d ago";
 }
 // a lineman in a three-point stance under each badge, recolored to the team in src/homeflow.js (hfLm); flip = faces left
-function linemanImg(ab,flip){ return `<img class="fo-lm${flip?" flip":""}" data-lmab="${esc(ab)}" alt="" aria-hidden="true">`; }
+function linemanImg(ab,flip){ const u=typeof lmCached==="function"?lmCached(ab):null; return `<img class="fo-lm${flip?" flip":""}${u?" in":""}" data-lmab="${esc(ab)}"${u?` src="${u}" data-done="${esc(ab)}"`:""} alt="" aria-hidden="true">`; }
 // next game as a face-off: away team on the left, home team on the right
 function faceOff(g){
   const L0=g.home?g.oppAbbr:CUR;
