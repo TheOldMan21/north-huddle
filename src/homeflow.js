@@ -116,22 +116,28 @@ function foChance(la,ra){
   a=Math.min(.95,Math.max(.05,a)); b=Math.min(.95,Math.max(.05,b));
   const l=a*(1-b)/(a*(1-b)+b*(1-a)); return {l, r:1-l, src:"records"};
 }
-// sparks flying off each badge — more, longer and faster for the team more likely to win
+// little lightning bolts crackling off each badge — more, longer and brighter for the team more likely to win
+function foBoltPts(x,y,ang,len){
+  const pts=[[x,y]], n=5+Math.floor(Math.random()*3); let px=x, py=y;
+  for(let i=1;i<=n;i++){ const d=len/n, a=ang+(Math.random()-.5)*1.1; px+=Math.cos(a)*d; py+=Math.sin(a)*d; pts.push([px,py]); }
+  return pts;
+}
 function foSparks(g,cx,cy,rad,c,ch,dt,key){
   const P=ZAP.sp[key]||(ZAP.sp[key]=[]), k=Math.max(0,Math.min(1,(ch-.1)/.75));
-  let n=(1.2+10*k*k)*dt*16; while(n>0){ if(Math.random()<n){ const a=Math.random()*Math.PI*2, sp=70+190*k+Math.random()*90;
-      P.push({x:cx+Math.cos(a)*rad, y:cy+Math.sin(a)*rad, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:0, max:.18+.32*k+Math.random()*.2}); } n-=1; }
+  let n=(0.8+4.5*k*k)*dt*16; while(n>0){ if(Math.random()<n){ const ang=Math.random()*Math.PI*2, len=10+28*k+Math.random()*(6+12*k), sx=cx+Math.cos(ang)*rad, sy=cy+Math.sin(ang)*rad;
+      const pts=foBoltPts(sx,sy,ang,len), forks=[]; const nf=Math.random()<.35+.5*k?1+(Math.random()<k?1:0):0;
+      for(let f=0;f<nf;f++){ const at=pts[2+Math.floor(Math.random()*(pts.length-3))]; forks.push(foBoltPts(at[0],at[1],ang+(Math.random()<.5?-1:1)*(.5+Math.random()*.6),len*(.3+Math.random()*.3))); }
+      P.push({pts, forks, life:0, max:.08+.14*k+Math.random()*.1}); } n-=1; }
   const lite=x=>`rgba(${c.map(v=>Math.round(v+(255-v)*x)).join(",")},`;
-  // halo: brighter and wider for the favorite
   const hr=rad+6+14*k, rg=g.createRadialGradient(cx,cy,rad*.8,cx,cy,hr); rg.addColorStop(0,lite(.2)+(.25+.45*k)+")"); rg.addColorStop(1,lite(0)+"0)");
   g.fillStyle=rg; g.beginPath(); g.arc(cx,cy,hr,0,Math.PI*2); g.fill();
-  // each spark: a short straight streak along its path, white-hot at the head, fading to the team color at the tail
+  const path=pts=>{ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]); };
+  g.lineJoin="miter"; g.lineCap="round";
   for(let i=P.length-1;i>=0;i--){ const s=P[i]; s.life+=dt; if(s.life>=s.max){ P.splice(i,1); continue; }
-    s.x+=s.vx*dt; s.y+=s.vy*dt; s.vx*=.9; s.vy=s.vy*.9+120*dt;
-    const f=1-s.life/s.max, sp=Math.hypot(s.vx,s.vy)||1, tl=Math.min(16,4+sp*.07)*(.5+.5*f), tx=s.x-s.vx/sp*tl, ty=s.y-s.vy/sp*tl;
-    const gr=g.createLinearGradient(tx,ty,s.x,s.y); gr.addColorStop(0,lite(0)+"0)"); gr.addColorStop(.6,lite(.35)+(.8*f)+")"); gr.addColorStop(1,`rgba(255,255,255,${f})`);
-    g.beginPath(); g.moveTo(tx,ty); g.lineTo(s.x,s.y); g.lineCap="round"; g.lineWidth=1+.9*k; g.strokeStyle=gr; g.shadowBlur=4+4*k; g.shadowColor=lite(.2)+f+")"; g.stroke();
-    if(Math.random()<.85){ g.shadowBlur=0; g.fillStyle=`rgba(255,255,255,${f})`; g.beginPath(); g.arc(s.x,s.y,.7+.6*k*f,0,Math.PI*2); g.fill(); } }
+    const f=(1-s.life/s.max)*(Math.random()<.2?.45:1);   // flicker
+    [s.pts,...s.forks].forEach((pts,j)=>{ const w=j?.6:1;
+      path(pts); g.lineWidth=(2.6+2.2*k)*w; g.strokeStyle=lite(.1)+(.55*f)+")"; g.shadowBlur=8+8*k; g.shadowColor=lite(0)+"1)"; g.stroke();
+      path(pts); g.lineWidth=(1+.5*k)*w; g.strokeStyle=`rgba(255,255,255,${.95*f})`; g.shadowBlur=0; g.stroke(); }); }
 }
 function zapPath(ax,bx,y,amp){
   // midpoint displacement: big gentle swings with fine jagged detail, pinned at both badges
