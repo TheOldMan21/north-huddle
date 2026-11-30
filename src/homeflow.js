@@ -103,10 +103,35 @@ function lmTeam(ab){
 function hfLm(){ document.querySelectorAll("img.fo-lm[data-lmab]").forEach(el=>{ const ab=el.dataset.lmab; if(el.dataset.done===ab) return; el.dataset.done=ab; lmTeam(ab).then(u=>{ if(u&&el.dataset.lmab===ab){ el.src=u; el.classList.add("in"); } }); }); }
 // electricity between the two badges: a few crackling arcs with little branches, each side glowing in its team's
 // color and white-hot in the middle, redrawn ~16 times a second while on screen (one still frame with reduced motion)
-const ZAP={el:null, t:0, raf:0, vis:true, io:null};
+const ZAP={el:null, t:0, raf:0, vis:true, io:null, sp:{}, last:0};
 function zapCol(h){ let c=hex2rgb(h||"#888"); const mx=Math.max(...c)||1, l=(c[0]*.3+c[1]*.59+c[2]*.11)/255;
   if(mx<200&&mx>40){ const f=Math.min(2.2,220/mx); c=c.map(v=>v*f); }   // push dark team colors up to full brightness, keeping the hue
   const k=mx<=40?.45:l<.25?.12:0; return c.map(v=>Math.round(Math.min(255,v+(255-v)*k))); }
+// how likely each side is to win: ESPN's Matchup Predictor for this game when it's out, otherwise worked out from the two records
+function foChance(la,ra){
+  const g=Object.values((typeof PRD!=="undefined"&&PRD.data?.games)||{}).find(x=>[x.home,x.away].includes(la)&&[x.home,x.away].includes(ra));
+  if(g){ const l=g.home===la?g.homePct:g.awayPct; return {l:l/100, r:1-l/100, src:"ESPN"}; }
+  const pct=ab=>{ const t=document.querySelector(`.hf-next .fo-rec[data-forec="${ab}"]`)?.textContent||"", m=t.match(/(\d+)-(\d+)(?:-(\d+))?/); if(!m) return null; const w=+m[1],l=+m[2],ti=+(m[3]||0), n=w+l+ti; return n?(w+ti/2)/n:null; };
+  let a=pct(la), b=pct(ra); if(a==null||b==null) return {l:.5,r:.5,src:""};
+  a=Math.min(.95,Math.max(.05,a)); b=Math.min(.95,Math.max(.05,b));
+  const l=a*(1-b)/(a*(1-b)+b*(1-a)); return {l, r:1-l, src:"records"};
+}
+// sparks flying off each badge — more, longer and faster for the team more likely to win
+function foSparks(g,cx,cy,rad,c,ch,dt,key){
+  const P=ZAP.sp[key]||(ZAP.sp[key]=[]), k=Math.max(0,Math.min(1,(ch-.1)/.75));
+  let n=(1.2+10*k*k)*dt*16; while(n>0){ if(Math.random()<n){ const a=Math.random()*Math.PI*2, sp=40+150*k+Math.random()*60;
+      P.push({x:cx+Math.cos(a)*rad, y:cy+Math.sin(a)*rad, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:0, max:.25+.45*k+Math.random()*.25}); } n-=1; }
+  const lite=x=>`rgba(${c.map(v=>Math.round(v+(255-v)*x)).join(",")},`;
+  // halo: brighter and wider for the favorite
+  const hr=rad+6+14*k, rg=g.createRadialGradient(cx,cy,rad*.8,cx,cy,hr); rg.addColorStop(0,lite(.2)+(.25+.45*k)+")"); rg.addColorStop(1,lite(0)+"0)");
+  g.fillStyle=rg; g.beginPath(); g.arc(cx,cy,hr,0,Math.PI*2); g.fill();
+  for(let i=P.length-1;i>=0;i--){ const s=P[i]; s.life+=dt; if(s.life>=s.max){ P.splice(i,1); continue; }
+    const f=1-s.life/s.max, x0=s.x, y0=s.y; s.x+=s.vx*dt; s.y+=s.vy*dt; s.vx*=.94; s.vy=s.vy*.94+30*dt;
+    const mx=(x0+s.x)/2+(Math.random()-.5)*6, my=(y0+s.y)/2+(Math.random()-.5)*6;
+    g.beginPath(); g.moveTo(x0,y0); g.lineTo(mx,my); g.lineTo(s.x,s.y);
+    g.lineWidth=1.2+1.6*k*f; g.strokeStyle=lite(.15)+f+")"; g.shadowBlur=6+6*k; g.shadowColor=lite(0)+"1)"; g.stroke();
+    g.lineWidth=.6; g.strokeStyle=`rgba(255,255,255,${f*.8})`; g.shadowBlur=0; g.stroke(); }
+}
 function zapPath(ax,bx,y,amp){
   // midpoint displacement: big gentle swings with fine jagged detail, pinned at both badges
   let pts=[[ax,y],[bx,y]], d=amp;
@@ -143,7 +168,12 @@ function zapDraw(){
   }
   if(vx){ const pulse=.75+Math.random()*.25, rg=g.createRadialGradient(vx,y,0,vx,y,30); rg.addColorStop(0,`rgba(255,255,255,${.45*pulse})`); rg.addColorStop(.35,rgb(lite(L.map((v,i)=>(v+R[i])/2),.3),.45*pulse)); rg.addColorStop(1,"rgba(0,0,0,0)"); g.shadowBlur=0; g.fillStyle=rg; g.beginPath(); g.arc(vx,y,30,0,Math.PI*2); g.fill(); }
   [[ax,L],[bx,R]].forEach(([x,c])=>{ const rg=g.createRadialGradient(x,y,0,x,y,26); rg.addColorStop(0,rgb(lite(c,.7),.95)); rg.addColorStop(.25,rgb(c,.85)); rg.addColorStop(.6,rgb(c,.3)); rg.addColorStop(1,rgb(c,0)); g.shadowBlur=0; g.fillStyle=rg; g.beginPath(); g.ellipse(x,y,26,15,0,0,Math.PI*2); g.fill(); });
-  g.globalCompositeOperation="source-over"; return true;
+  const recs=fo.querySelectorAll(".fo-rec[data-forec]"), la=recs[0]?.dataset.forec, ra=recs[1]?.dataset.forec;
+  if(la&&ra){ const now=performance.now(), dt=Math.min(.12,ZAP.last?(now-ZAP.last)/1000:.06); ZAP.last=now; const ch=foChance(la,ra);
+    if(ZAP.chKey!==la+ra+ch.l.toFixed(2)){ ZAP.chKey=la+ra+ch.l.toFixed(2); fo.dataset.chance=`${Math.round(ch.l*100)}-${Math.round(ch.r*100)}`; fo.title=ch.src?`Win chance (${ch.src==="ESPN"?"ESPN projection":"from the records"}): ${TEAMS[la]?.[1]||la} ${Math.round(ch.l*100)}%, ${TEAMS[ra]?.[1]||ra} ${Math.round(ch.r*100)}%`:""; }
+    const ar=a.width/2, br=b.width/2;
+    foSparks(g,a.left+ar-r0.left,y,ar,L,ch.l,dt,"l"); foSparks(g,b.left+br-r0.left,y,br,R,ch.r,dt,"r"); }
+  g.shadowBlur=0; g.globalCompositeOperation="source-over"; return true;
 }
 function hfZap(){
   const cv=document.querySelector(".hf-next .fo-zap"); if(!cv||cv===ZAP.el) return;
