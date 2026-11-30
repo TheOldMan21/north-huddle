@@ -80,7 +80,7 @@ function hfApply(){
 // linemen: one gray model (img/field/lineman-u.webp, shading only) tinted to the team color, then the fixed parts
 // (skin, wristbands, cleats, face mask: lineman-f.webp) laid on top; cached per team
 const LM={src:null, out:{}};
-function lmBase(){ return LM.src||(LM.src=Promise.all(["/img/field/lineman-u.webp?v=2","/img/field/lineman-a.webp?v=1","/img/field/lineman-f.webp?v=2"].map(u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=u; })))); }
+function lmBase(){ return LM.src||(LM.src=Promise.all(["/img/field/lineman-u.webp?v=2","/img/field/lineman-a.webp?v=2","/img/field/lineman-f.webp?v=3"].map(u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=u; })))); }
 // paint a gray shading layer in one color, keeping its light and shadow
 function lmTint(img,c,W,H){
   const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d",{willReadFrequently:true});
