@@ -1037,12 +1037,12 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 .gc-when.today .gw-rel{background:#5EF2D6;color:#062b24}
 @media (max-width:360px){.gw-date{font-size:26px}}
 
-/* top banner (record + next game): night stadium photo fading into deep purple */
+/* top banner (record + next game): solid purple on top, fading into the field (turf + yard lines) at the bottom */
 .home-grid .hf-combo{background:
-  linear-gradient(180deg,rgba(20,8,40,.3) 0,color-mix(in srgb,var(--purple) 55%,transparent) 14%,color-mix(in srgb,var(--purple) 82%,transparent) 26%,color-mix(in srgb,var(--purple) 88%,#000) 40%,color-mix(in srgb,var(--purple) 72%,#000) 100%),
-  url(/img/field/stadium.jpg) center 0/auto 62% no-repeat,#120a24!important;
+  linear-gradient(180deg,color-mix(in srgb,var(--purple) 90%,#000) 0,color-mix(in srgb,var(--purple) 86%,#000) 46%,color-mix(in srgb,var(--purple) 55%,transparent) 72%,rgba(10,30,15,.30) 100%),
+  url(/img/field/stadium.jpg) center bottom/auto 110% no-repeat,#1d3b22!important;
   border:1px solid rgba(255,255,255,.08);box-shadow:0 14px 34px -14px color-mix(in srgb,var(--purple) 70%,#000),0 2px 6px rgba(0,0,0,.08)}
-@media (min-width:700px){.home-grid .hf-combo{background-size:auto,100% auto,auto!important}}
+@media (min-width:700px){.home-grid .hf-combo{background-size:auto,max(100%,1100px) auto,auto!important}}
 .hf-combo .hero-word,.hf-combo .hero::after{display:none!important}
 .hf-combo .pill{background:rgba(20,8,40,.35)!important;border:1px solid rgba(255,255,255,.16);font-size:12.5px!important;padding:3px 8px!important;backdrop-filter:blur(2px)}
 .hf-combo .hero .rec,.hf-combo .hero .t1,.hf-combo .hero h1{text-shadow:0 2px 10px rgba(0,0,0,.45)}
