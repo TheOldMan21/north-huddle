@@ -122,6 +122,13 @@ function foChance(la,ra){
   const l=a*(1-b)/(a*(1-b)+b*(1-a)); return {l, r:1-l, src:"records"};
 }
 // little lightning bolts crackling off each badge — more, longer and brighter for the team more likely to win
+// soft round glows are drawn once into a small picture and reused (building gradients every frame is slow)
+function glowSprite(c,r,stops){
+  const key=c.join(",")+"|"+r+"|"+stops; ZAP.gl=ZAP.gl||{}; if(ZAP.gl[key]) return ZAP.gl[key];
+  const cv=document.createElement("canvas"); cv.width=cv.height=Math.ceil(r*2); const g=cv.getContext("2d"), rg=g.createRadialGradient(r,r,0,r,r,r);
+  stops.split(";").forEach(s=>{ const [o,k,a]=s.split(",").map(Number); rg.addColorStop(o,`rgba(${c.map(v=>Math.round(v+(255-v)*k)).join(",")},${a})`); });
+  g.fillStyle=rg; g.fillRect(0,0,r*2,r*2); return ZAP.gl[key]=cv;
+}
 function foBoltPts(x,y,ang,len){
   const pts=[[x,y]], n=5+Math.floor(Math.random()*3); let px=x, py=y;
   for(let i=1;i<=n;i++){ const d=len/n, a=ang+(Math.random()-.5)*1.1; px+=Math.cos(a)*d; py+=Math.sin(a)*d; pts.push([px,py]); }
@@ -134,14 +141,13 @@ function foSparks(g,cx,cy,rad,c,ch,dt,key){
       for(let f=0;f<nf;f++){ const at=pts[2+Math.floor(Math.random()*(pts.length-3))]; forks.push(foBoltPts(at[0],at[1],ang+(Math.random()<.5?-1:1)*(.5+Math.random()*.6),len*(.3+Math.random()*.3))); }
       P.push({pts, forks, life:0, max:.08+.14*k+Math.random()*.1}); } n-=1; }
   const lite=x=>`rgba(${c.map(v=>Math.round(v+(255-v)*x)).join(",")},`;
-  const hr=rad+6+14*k, rg=g.createRadialGradient(cx,cy,rad*.8,cx,cy,hr); rg.addColorStop(0,lite(.2)+(.25+.45*k)+")"); rg.addColorStop(1,lite(0)+"0)");
-  g.fillStyle=rg; g.beginPath(); g.arc(cx,cy,hr,0,Math.PI*2); g.fill();
+  const hr=Math.round(rad+6+14*k), hs=glowSprite(c,hr,`0,.2,0;${(rad*.8/hr).toFixed(2)},.2,${(.25+.45*k).toFixed(2)};1,0,0`); g.drawImage(hs,cx-hr,cy-hr);
   const path=pts=>{ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]); };
   g.lineJoin="miter"; g.lineCap="round";
   for(let i=P.length-1;i>=0;i--){ const s=P[i]; s.life+=dt; if(s.life>=s.max){ P.splice(i,1); continue; }
     const f=(1-s.life/s.max)*(Math.random()<.2?.45:1);   // flicker
     [s.pts,...s.forks].forEach((pts,j)=>{ const w=j?.6:1;
-      path(pts); g.strokeStyle=lite(0)+(.14*f)+")"; g.lineWidth=(9+8*k)*w; g.stroke();
+      path(pts); g.strokeStyle=lite(0)+(.16*f)+")"; g.lineWidth=(6+4*k)*w; g.stroke();
       g.lineWidth=(2.6+2.2*k)*w; g.strokeStyle=lite(.1)+(.6*f)+")"; g.stroke();
       g.lineWidth=(1+.5*k)*w; g.strokeStyle=`rgba(255,255,255,${.95*f})`; g.stroke(); }); }
 }
@@ -161,7 +167,7 @@ function zapDraw(){
     const rel=r=>({left:r.left-r0.left, right:r.right-r0.left, top:r.top-r0.top, width:r.width, height:r.height});
     ZAP.geo={cv, at:now0, W, H, a:rel(a0), b:rel(b0), vx:vr?vr.left+vr.width/2-r0.left:0, L:zapCol(st.getPropertyValue("--fl").trim()), R:zapCol(st.getPropertyValue("--fr").trim())};
   }
-  const G=ZAP.geo, W=G.W, H=G.H, dpr=Math.min(1.5,devicePixelRatio||1);
+  const G=ZAP.geo, W=G.W, H=G.H, dpr=Math.min(1.25,devicePixelRatio||1);
   if(cv.width!==Math.round(W*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
   const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
   const a=G.a, b=G.b, r0={left:0,top:0};
@@ -188,8 +194,8 @@ function zapDraw(){
       line(br,1.8,grad(.6,.1),8,rgb(side<0?L:R,1)); line(br,.5,"rgba(255,255,255,.35)");
     }
   }
-  if(vx){ const pulse=.75+Math.random()*.25, rg=g.createRadialGradient(vx,y,0,vx,y,30); rg.addColorStop(0,`rgba(255,255,255,${.45*pulse})`); rg.addColorStop(.35,rgb(lite(L.map((v,i)=>(v+R[i])/2),.3),.45*pulse)); rg.addColorStop(1,"rgba(0,0,0,0)"); g.shadowBlur=0; g.fillStyle=rg; g.beginPath(); g.arc(vx,y,30,0,Math.PI*2); g.fill(); }
-  [[ax,L],[bx,R]].forEach(([x,c])=>{ const rg=g.createRadialGradient(x,y,0,x,y,26); rg.addColorStop(0,rgb(lite(c,.7),.95)); rg.addColorStop(.25,rgb(c,.85)); rg.addColorStop(.6,rgb(c,.3)); rg.addColorStop(1,rgb(c,0)); g.shadowBlur=0; g.fillStyle=rg; g.beginPath(); g.ellipse(x,y,26,15,0,0,Math.PI*2); g.fill(); });
+  if(vx){ g.globalAlpha=.75+Math.random()*.25; const s=glowSprite(L.map((v,i)=>(v+R[i])/2),30,"0,1,.45;.35,.3,.45;1,0,0"); g.drawImage(s,vx-30,y-30); g.globalAlpha=1; }
+  [[ax,L],[bx,R]].forEach(([x,c])=>{ const s=glowSprite(c,26,"0,.7,.95;.25,0,.85;.6,0,.3;1,0,0"); g.drawImage(s,x-26,y-15,52,30); });
   const recs=fo.querySelectorAll(".fo-rec[data-forec]"), la=recs[0]?.dataset.forec, ra=recs[1]?.dataset.forec;
   if(la&&ra){ const now=performance.now(), dt=Math.min(.12,ZAP.last?(now-ZAP.last)/1000:.06); ZAP.last=now; const ch=foChance(la,ra);
     if(ZAP.chKey!==la+ra+ch.l.toFixed(2)||fo.dataset.chance==null||(ch.src&&fo.querySelector(".fo-pct:empty"))){ ZAP.chKey=la+ra+ch.l.toFixed(2); fo.dataset.chance=`${Math.round(ch.l*100)}-${Math.round(ch.r*100)}`; fo.querySelectorAll(".fo-pct").forEach(el=>{ const v=el.dataset.fopct===la?ch.l:ch.r; el.innerHTML=ch.src?`<b>${Math.round(v*100)}%</b><small>to win</small>`:""; el.classList.toggle("fav",v>.5); }); fo.title=ch.src?`Win chance (${ch.src==="ESPN"?"ESPN projection":"from the records"}): ${TEAMS[la]?.[1]||la} ${Math.round(ch.l*100)}%, ${TEAMS[ra]?.[1]||ra} ${Math.round(ch.r*100)}%`:""; }
@@ -204,7 +210,7 @@ function hfZap(){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){ requestAnimationFrame(zapDraw); return; }
   if(ZAP.raf) return;
   if(!ZAP.sc){ ZAP.sc=1; addEventListener("scroll",()=>{ ZAP.scrollAt=performance.now(); },{passive:true}); addEventListener("resize",()=>{ ZAP.geo=null; }); }
-  const tick=ts=>{ if(ts-ZAP.t>60&&ZAP.vis&&!document.hidden&&!(ts-(ZAP.scrollAt||0)<140)){ ZAP.t=ts; if(!zapDraw()){ ZAP.raf=0; ZAP.el=null; return; } } ZAP.raf=requestAnimationFrame(tick); };
+  const tick=ts=>{ if(ts-ZAP.t>(ts-(ZAP.scrollAt||0)<200?120:60)&&ZAP.vis&&!document.hidden){ ZAP.t=ts; if(!zapDraw()){ ZAP.raf=0; ZAP.el=null; return; } } ZAP.raf=requestAnimationFrame(tick); };
   ZAP.raf=requestAnimationFrame(tick);
 }
 // both teams' records under their names, from the live standings feed (/api/standings, 10-minute edge cache)

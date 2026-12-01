@@ -1067,7 +1067,8 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 
 /* face-off: glowing line between the badges, two linemen in a three-point stance facing each other */
 .faceoff{position:relative}
-.fo-zap{position:absolute;left:0;top:-46px;width:100%;height:150px;pointer-events:none;z-index:0}
+.fo-zap{position:absolute;left:0;top:-46px;width:100%;height:150px;pointer-events:none;z-index:0;will-change:transform;transform:translateZ(0)}
+.fo-lm{will-change:transform}
 .faceoff .fo-vs{align-self:start;margin-top:15px}
 .fo-side,.fo-vs{position:relative;z-index:1}
 .fo-vs{background:#0d0a18!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important}
