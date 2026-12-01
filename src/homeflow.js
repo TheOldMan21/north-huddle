@@ -72,7 +72,8 @@ function hfApply(){
       const tiles=play?.querySelector(".hf-tiles");
       if(tiles){ [fg,cg].forEach(c=>{ if(c&&c.parentElement!==tiles){ c.classList.add("hf-tile"); tiles.appendChild(c); } }); }
     }
-    hfStage(next); hfLm(); hfZap(); hfRec();
+    hfLive(next); hfStage(next); hfLm(); hfZap(); hfRec();
+    if(ZAP.el&&matchMedia("(prefers-reduced-motion: reduce)").matches) try{ ZAP.geo=null; zapDraw(); }catch(e){}
   }catch(e){ console.warn("homeflow",e); }
   HF.busy=false;
 }
@@ -114,6 +115,11 @@ function zapCol(h){ let c=hex2rgb(h||"#888"); const mx=Math.max(...c)||1, l=(c[0
   const k=mx<=40?.45:l<.25?.12:0; return c.map(v=>Math.round(Math.min(255,v+(255-v)*k))); }
 // how likely each side is to win: ESPN's Matchup Predictor for this game when it's out, otherwise worked out from the two records
 function foChance(la,ra){
+  const lg=typeof hfLiveGame==="function"?hfLiveGame():null;
+  if(lg&&lg.state==="in"&&[lg.home,lg.away].includes(la)&&[lg.home,lg.away].includes(ra)){
+    const fw=LIVE.data?.focus?.id===lg.id?LIVE.data.focus.wp?.now:null, hw=lg.hwp!=null?lg.hwp:fw;
+    if(hw!=null){ const l=lg.home===la?hw:1-hw; return {l, r:1-l, src:"ESPN live"}; }
+  }
   const g=Object.values((typeof PRD!=="undefined"&&PRD.data?.games)||{}).find(x=>[x.home,x.away].includes(la)&&[x.home,x.away].includes(ra));
   if(g){ const l=g.home===la?g.homePct:g.awayPct; return {l:l/100, r:1-l/100, src:"ESPN"}; }
   const pct=ab=>{ const t=document.querySelector(`.hf-next .fo-rec[data-forec="${ab}"]`)?.textContent||"", m=t.match(/(\d+)-(\d+)(?:-(\d+))?/); if(!m) return null; const w=+m[1],l=+m[2],ti=+(m[3]||0), n=w+l+ti; return n?(w+ti/2)/n:null; };
@@ -198,7 +204,7 @@ function zapDraw(){
   [[ax,L],[bx,R]].forEach(([x,c])=>{ const s=glowSprite(c,26,"0,.7,.95;.25,0,.85;.6,0,.3;1,0,0"); g.drawImage(s,x-26,y-15,52,30); });
   const recs=fo.querySelectorAll(".fo-rec[data-forec]"), la=recs[0]?.dataset.forec, ra=recs[1]?.dataset.forec;
   if(la&&ra){ const now=performance.now(), dt=Math.min(.12,ZAP.last?(now-ZAP.last)/1000:.06); ZAP.last=now; const ch=foChance(la,ra);
-    if(ZAP.chKey!==la+ra+ch.l.toFixed(2)||fo.dataset.chance==null||(ch.src&&fo.querySelector(".fo-pct:empty"))){ ZAP.chKey=la+ra+ch.l.toFixed(2); fo.dataset.chance=`${Math.round(ch.l*100)}-${Math.round(ch.r*100)}`; fo.querySelectorAll(".fo-pct").forEach(el=>{ const v=el.dataset.fopct===la?ch.l:ch.r; el.innerHTML=ch.src?`<b>${Math.round(v*100)}%</b><small>to win</small>`:""; el.classList.toggle("fav",v>.5); }); fo.title=ch.src?`Win chance (${ch.src==="ESPN"?"ESPN projection":"from the records"}): ${TEAMS[la]?.[1]||la} ${Math.round(ch.l*100)}%, ${TEAMS[ra]?.[1]||ra} ${Math.round(ch.r*100)}%`:""; }
+    if(ZAP.chKey!==la+ra+ch.l.toFixed(2)||fo.dataset.chance==null||(ch.src&&fo.querySelector(".fo-pct:empty"))){ ZAP.chKey=la+ra+ch.l.toFixed(2); fo.dataset.chance=`${Math.round(ch.l*100)}-${Math.round(ch.r*100)}`; fo.querySelectorAll(".fo-pct").forEach(el=>{ const v=el.dataset.fopct===la?ch.l:ch.r; el.innerHTML=ch.src?`<b>${Math.round(v*100)}%</b><small>to win</small>`:""; el.classList.toggle("fav",v>.5); }); fo.title=ch.src?`Win chance (${ch.src==="ESPN"?"ESPN projection":ch.src==="ESPN live"?"ESPN, live":"from the records"}): ${TEAMS[la]?.[1]||la} ${Math.round(ch.l*100)}%, ${TEAMS[ra]?.[1]||ra} ${Math.round(ch.r*100)}%`:""; }
     const ar=a.width/2, br=b.width/2;
     foSparks(g,a.left+ar-r0.left,y,ar,L,ch.l,dt,"l"); foSparks(g,b.left+br-r0.left,y,br,R,ch.r,dt,"r"); }
   g.shadowBlur=0; g.globalCompositeOperation="source-over"; return true;
@@ -226,9 +232,75 @@ function hfRec(){
   const put=m=>els.forEach(el=>{ const ab=el.dataset.forec, r=(ab===CUR&&S.meta?.record)||m?.[ab]; if(r&&el.textContent!==r) el.textContent=r; });
   put(REC.map); recLoad().then(put);
 }
+
+// ---------- game-day mode: while our game is on, the banner becomes a live scoreboard with a small field ----------
+function hfLiveGame(){
+  const gs=LIVE.data?.games||[], mine=g=>g.home===CUR||g.away===CUR;
+  return gs.find(g=>mine(g)&&g.state==="in")||gs.find(g=>mine(g)&&g.state==="post"&&Date.now()-Date.parse(g.kickoff||0)<6*36e5)||null;
+}
+// yards from the LEFT goal line, from ESPN's "CAR 34" style spot
+function gdYards(pt,L){ const m=String(pt||"").match(/([A-Z]{2,3})?\s*(\d{1,2})\b/); if(!m) return null; const n=+m[2]; if(!m[1]||n===50) return 50; return m[1]===L?n:100-n; }
+function gdField(L,R,g){
+  const X=y=>28+2.84*y, tl=TEAM[L]||["#555","#999","#fff"], tr=TEAM[R]||["#555","#999","#fff"];
+  const ball=gdYards(g.posText,L); if(ball==null) return "";
+  const dir=g.possession===L?1:g.possession===R?-1:0;   // which way the offense is going
+  let fd=null; if(dir&&g.distance!=null&&!/goal/i.test(g.downDist||"")) fd=ball+dir*g.distance; else if(dir) fd=dir>0?100:0;
+  if(fd!=null) fd=Math.max(0,Math.min(100,fd));
+  const nums=[10,20,30,40,50,40,30,20,10].map((n,i)=>{ const x=(28+28.4*(i+1)).toFixed(1); return `<line x1="${x}" y1="6" x2="${x}" y2="58" stroke="rgba(255,255,255,.35)"/><text x="${x}" y="54" class="gb-n">${n}</text>`; }).join("");
+  const bx=X(ball).toFixed(1), ax=dir?(+bx+dir*14):0;
+  return `<svg class="gb-field" viewBox="0 0 340 64" role="img" aria-label="Ball on the ${esc(g.posText||"")}">
+    <rect x="0" y="6" width="340" height="52" rx="6" fill="#256b30"/><rect x="0" y="6" width="340" height="26" rx="6" fill="#2f7d3a"/>
+    <rect x="0" y="6" width="28" height="52" rx="6" fill="${tl[0]}"/><rect x="22" y="6" width="6" height="52" fill="${tl[0]}"/>
+    <rect x="312" y="6" width="28" height="52" rx="6" fill="${tr[0]}"/><rect x="312" y="6" width="6" height="52" fill="${tr[0]}"/>
+    <text x="14" y="36" class="gb-ez" fill="${tl[2]||"#fff"}" transform="rotate(-90 14 32)">${esc(L)}</text><text x="326" y="36" class="gb-ez" fill="${tr[2]||"#fff"}" transform="rotate(90 326 32)">${esc(R)}</text>
+    ${nums}
+    ${fd!=null?`<line x1="${X(fd).toFixed(1)}" y1="6" x2="${X(fd).toFixed(1)}" y2="58" stroke="#FFD84D" stroke-width="2.5"/>`:""}
+    <line x1="${bx}" y1="6" x2="${bx}" y2="58" stroke="#5EB8FF" stroke-width="2.5"/>
+    <ellipse cx="${bx}" cy="30" rx="9" ry="5.5" fill="#8B4A1E" stroke="#fff" stroke-width="1.4"/><line x1="${bx-4}" y1="30" x2="${+bx+4}" y2="30" stroke="#fff"/>
+    ${dir?`<path d="M${ax} 30 l${dir*10} 0 l${-dir*5} -4 m${dir*5} 4 l${-dir*5} 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/>`:""}
+  </svg>`;
+}
+function hfLive(card){
+  const g=hfLiveGame(), recs=card.querySelectorAll(".fo-rec[data-forec]"), L=recs[0]?.dataset.forec, R=recs[1]?.dataset.forec;
+  const on=!!(g&&L&&R&&[g.home,g.away].includes(L)&&[g.home,g.away].includes(R));
+  card.classList.toggle("is-live",on); card.classList.toggle("is-final",on&&g.state==="post");
+  const vs=card.querySelector(".fo-vs"), box=card.querySelector(".gb-live"), lab=card.querySelector(".gb-lab");
+  if(vs&&!vs.dataset.orig) vs.dataset.orig=vs.textContent;
+  if(!on){ box?.remove(); lab?.remove(); if(vs) vs.textContent=vs.dataset.orig; card.querySelector(".hf-acts.gb-acts")?.classList.remove("gb-acts"); return; }
+  const fin=g.state==="post", half=/half/i.test(g.detail||""), ot=(g.q||0)>4;
+  const qtxt=fin?(ot?"FINAL/OT":"FINAL"):half?"HALF":ot?"OT":["","1ST","2ND","3RD","4TH"][g.q||0]+" QTR";
+  const sL=g.home===L?g.hs:g.as, sR=g.home===R?g.hs:g.as, tl=TEAM[L]||["#555"], tr=TEAM[R]||["#555","#999","#fff"];
+  const poss=g.possession&&!fin?(TEAMS[g.possession]?.[1]||g.possession)+" ball":"";
+  const sit=fin?"":[poss,g.downDist].filter(Boolean).join(" · ");
+  const sig=[g.id,sL,sR,g.q,g.clock,g.posText,g.downDist,g.possession,g.state].join("|");
+  if(vs) vs.textContent=fin?"FINAL":half?"HALF":ot?"OT":"Q"+(g.q||1);
+  const head=card.querySelector(".gc-head");
+  if(head&&!lab) head.insertAdjacentHTML("afterbegin",`<span class="label gb-lab"></span>`);
+  const lb=card.querySelector(".gb-lab"), wk=(card.querySelector(".gc-head .label:not(.gb-lab)")?.textContent.match(/Week\s*\d+/i)||[""])[0];
+  const lbH=fin?`FINAL${wk?" · "+esc(wk.toUpperCase()):""}`:`<span class="gb-dot"></span>LIVE${wk?" · "+esc(wk.toUpperCase()):""}`; if(lb&&lb.innerHTML!==lbH) lb.innerHTML=lbH;
+  if(!box||box.dataset.sig!==sig){
+    const html=`<div class="gb-live" data-sig="${esc(sig)}">
+      <div class="gb-board" role="img" aria-label="${esc(`${L} ${sL}, ${R} ${sR}, ${qtxt} ${fin?"":g.clock||""}`)}">
+        <span class="gb-tm" style="background:${tl[0]};color:${tl[2]||"#fff"}">${esc(L)}</span><span class="gb-sc${sL>sR?" lead":""}">${sL}</span>
+        <span class="gb-mid">${fin||half?`<b>${qtxt}</b>`:`<b>${esc(g.clock||"")}</b><small>${qtxt}</small>`}</span>
+        <span class="gb-sc${sR>sL?" lead":""}">${sR}</span><span class="gb-tm" style="background:${tr[0]};color:${tr[2]||"#fff"}">${esc(R)}</span>
+      </div>
+      ${!fin&&!half?gdField(L,R,g):""}
+      ${sit?`<div class="gb-sit">${esc(sit)}</div>`:""}
+    </div>`;
+    if(box) box.outerHTML=html; else card.querySelector(".fo-stage")?.insertAdjacentHTML("afterend",html);
+  }
+  // buttons: live plays (game sheet), throw chart, where to watch
+  const acts=card.querySelector(".hf-acts");
+  if(acts&&acts.dataset.gd!==g.id){
+    const w=acts.querySelector("[data-watch]");
+    acts.innerHTML=`<button class="hf-btn hf-gold" data-sbgame="${esc(g.id)}">${fin?"Box score":"Live plays"}</button><button class="hf-btn hf-ghost" data-throws="${esc(g.id)}">Throws</button>${w?w.outerHTML.replace(/>Where to watch</,">Watch<"):""}`;
+    acts.dataset.gd=g.id; acts.classList.add("gb-acts");
+  }
+}
 // wide screens: the date sits between the two linemen
 function hfStage(next){
-  const st=next?.querySelector(".fo-stage"), w=next?.querySelector(".gc-when"); if(!st||!w) return;
+  const st=next?.querySelector(".fo-stage"), w=next?.classList.contains("is-live")?next.querySelector(".gb-live"):next?.querySelector(".gc-when"); if(!st||!w) return;
   const wide=st.clientWidth>=560;
   if(wide&&w.parentElement!==st) st.insertBefore(w,st.children[1]||null);
   else if(!wide&&w.parentElement===st) st.insertAdjacentElement("afterend",w);

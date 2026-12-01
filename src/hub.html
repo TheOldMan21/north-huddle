@@ -649,7 +649,7 @@ function whenBlock(g){
   const rel=days===0?"Game day — today":days===1?"Tomorrow":"";
   const date=new Date(t).toLocaleDateString("en-US",{timeZone:tz,weekday:"long",month:"short",day:"numeric"});
   const time=g.kickoff?new Date(t).toLocaleTimeString("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"})+" CT":"Time TBD";
-  return `<div class="gc-when${days===0?" today":""}">${rel?`<span class="gw-rel">${esc(rel)}</span>`:""}<div class="gw-date">${esc(date)}</div><div class="gw-time">${esc(time)}${g.tv?` <span>·</span> ${esc(g.tv)}`:""}</div></div>`;
+  return `<div class="gc-when${days===0?" today":""}">${rel?`<span class="gw-rel">${esc(rel)}</span>`:""}<div class="gw-date">${esc(date)}</div><div class="gw-time">${esc(time)}${g.tv?` <span>·</span> ${esc(g.tv)}`:""}${g.venue?` <span>·</span> <em class="gw-ven">${esc(g.venue)}</em>`:""}</div></div>`;
 }
 function gameTime(g){ return new Date(g.kickoff || (g.date ? g.date+"T12:00:00" : 0)).getTime(); }
 function resultChip(g){
@@ -690,20 +690,14 @@ function renderHome(){
   let h=`<div class="hero">
     <div class="record num">${esc(m.record||"0-0")}</div>
     <div class="meta"><strong>${esc(m.divisionRank||"")}</strong><span>${esc(m.season||"")} regular season</span></div>
-    <div class="pills">
-      ${m.streak?`<span class="pill">Streak ${esc(m.streak)}</span>`:""}
-      ${m.recordHome?`<span class="pill">Home ${esc(m.recordHome)}</span>`:""}
-      ${m.recordAway?`<span class="pill">Away ${esc(m.recordAway)}</span>`:""}
-      ${m.pf!=null?`<span class="pill num">PF ${esc(m.pf)} · PA ${esc(m.pa)}</span>`:""}
-    </div></div>`;
+    <div class="hero-line">${[m.streak?"Streak "+m.streak:"",m.recordHome?"Home "+m.recordHome:"",m.recordAway?"Away "+m.recordAway:""].filter(Boolean).map(esc).join(" · ")}</div></div>`;
   if(m.alert) h+=`<div class="alert"><div>${esc(m.alert)}<small>${esc(ago(m.alertAt||m.updatedAt))}</small></div></div>`;
-  if(live) h+=`<div class="card game-card"><div class="gc-head"><span class="label">Week ${esc(live.week)} · In progress</span>${resultChip(live)}</div>
-      <div class="score num">${badge(CUR)} ${esc(live.us??0)} <span class="sub">–</span> ${esc(live.them??0)} ${badge(live.oppAbbr)}</div><div class="sub">${esc(live.note||"")}</div></div>`;
-  if(next) h+=`<div class="card game-card"><div class="gc-head"><span class="label">Next game · Week ${esc(next.week)}</span>${resultChip(next)}</div>
-      ${faceOff(next)}
-      ${whenBlock(next)}
-      <div class="sub">${esc(next.venue||"")}</div>
-      <div class="countdown" id="countdown" data-t="${gameTime(next)}"></div></div>`;
+  // during a game the banner shows that game (game-day mode in src/homeflow.js turns it into a live scoreboard)
+  const ng=live||next;
+  if(ng) h+=`<div class="card game-card"><div class="gc-head"><span class="label">Next game · Week ${esc(ng.week)}</span>${resultChip(ng)}</div>
+      ${faceOff(ng)}
+      ${whenBlock(ng)}
+      <div class="countdown" id="countdown" data-t="${gameTime(ng)}"></div></div>`;
   if(last) h+=`<div class="card game-card"><div class="gc-head"><span class="label">Last game · Week ${esc(last.week)}</span>${resultChip(last)}</div>
       <div class="score num">${badge(CUR)} ${esc(last.us)} <span class="sub">–</span> ${esc(last.them)} ${badge(last.oppAbbr)}</div>
       <div class="sub">${oppLine(last)} · ${esc(gameWhen(last).split(" · ")[0])}</div>${last.note?`<div class="statline">${esc(last.note)}</div>`:""}</div>`;

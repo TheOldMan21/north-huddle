@@ -91,6 +91,8 @@ export async function onRequest(ctx) {
         possession: poss, downDist: sit.downDistanceText || "", shortDD: sit.shortDownDistanceText || "",
         posText: sit.possessionText || "", down: sit.down ?? null, distance: sit.distance ?? null,
         lastPlay: sit.lastPlay?.text || "",
+        q: c.status?.period ?? e.status?.period ?? null, clock: c.status?.displayClock || e.status?.displayClock || "",
+        yardLine: sit.yardLine ?? null, hwp: sit.lastPlay?.probability?.homeWinPercentage ?? null,
         redZone: !!sit.isRedZone, tv: (c.broadcasts || []).flatMap((b) => b.names || []).join(", ")
       };
     });
