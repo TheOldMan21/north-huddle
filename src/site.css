@@ -1135,3 +1135,7 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 .fo-stage .gw-time>span:last-of-type{display:none}
 .fo-stage .gb-live{flex:1;align-self:center;min-width:0;padding:0 4px}
 .fo-stage .gb-board{margin:0 auto 10px}
+/* game day: the banner shows score, field and teams, so the extras card below drops its own copies */
+#v-home .gameday .gd-score,#v-home .gameday .gd-note,#v-home .gameday .lf-top,#v-home .gameday .gd-field svg{display:none!important}
+#v-home .gameday .gd-field{background:none!important;padding:0!important}
+#v-home .gameday .gd-top .gd-l::after{content:" · Game center"}

@@ -2390,9 +2390,9 @@ renderHome=function(){
   const hero=el.querySelector(".hero"); if(!hero) return;
   let add="";
   const live=S.games.find(g=>g.status==="live");
-  if(live){ el.querySelector(".chip.live")?.closest(".card")?.remove(); add+=gameDayHtml(live); }
-  else { const now=Date.now(), soon=S.games.find(g=>g.status==="scheduled"&&g.kickoff&&Date.parse(g.kickoff)-now<8*36e5&&now-Date.parse(g.kickoff)<4.5*36e5);
-    if(soon){ $("countdown")?.closest(".card")?.remove(); add+=gameDayPre(soon); } }
+  // game day: the home banner (src/homeflow.js) stays on top as the scoreboard; this card only adds the extras below it
+  // (last play, win-chance chart, other games). It no longer removes the next-game card, and the pre-game card is gone.
+  if(live) add+=gameDayHtml(live);
   const a=alertItems(LG.doc);
   if(a.length) add+=`<button class="card lg-home" data-lgo="1"><div class="label">Fantasy · ${esc(LG.doc?.name||"League")}</div><div class="t1">${ico("alert")} ${a.length} ${a.length===1?"thing needs":"things need"} your attention</div><div class="t2">${esc(a[0].t)}</div></button>`;
   if(add) hero.insertAdjacentHTML("afterend",add);
