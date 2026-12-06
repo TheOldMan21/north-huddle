@@ -1139,3 +1139,34 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 #v-home .gameday .gd-score,#v-home .gameday .gd-note,#v-home .gameday .lf-top,#v-home .gameday .gd-field svg{display:none!important}
 #v-home .gameday .gd-field{background:none!important;padding:0!important}
 #v-home .gameday .gd-top .gd-l::after{content:" · Game center"}
+/* game day extras: possession, timeouts, red zone, drive, star stats, big-moment flash, new highlight chip */
+.gb-tm{position:relative;gap:5px;flex-direction:column;display:flex!important;align-items:center;justify-content:center;line-height:1}
+.gb-to{display:flex;gap:3px;margin-top:3px;font-style:normal}
+.gb-to b{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.25}.gb-to b.on{opacity:.95}
+.gb-ball{position:absolute;top:2px;width:12px;height:8px}
+.gb-tm:first-child .gb-ball{right:3px}.gb-tm:last-child .gb-ball{left:3px}
+.gb-fw{position:relative;max-width:340px;margin:0 auto}
+.gb-fw.rz{margin-top:16px}
+.gb-fw.rz .gb-field{filter:drop-shadow(0 0 6px rgba(255,60,60,.9)) drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.gb-fw.rz .gb-field rect:first-child{stroke:#ff4d4d;stroke-width:2}
+.gb-rz{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font:800 9.5px/1 var(--display);letter-spacing:.14em;color:#fff;background:#d92b2b;padding:3px 7px;border-radius:999px;animation:gdPulse 1.6s ease-in-out infinite}
+.gb-drv{text-align:center;font:600 12px var(--body);color:rgba(255,255,255,.7);margin:-8px 0 10px}
+.gb-stars{display:flex;justify-content:center;gap:6px;width:100%;max-width:360px;margin:0 auto 14px;padding:0;background:none;border:0;cursor:pointer}
+.gb-star{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:6px 6px;border-radius:10px;background:rgba(10,6,20,.55);border:1px solid rgba(255,255,255,.12);text-align:center}
+.gb-star b{font:800 13px/1.1 var(--display);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb-star small{font:600 11px/1.2 var(--body);color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb-hl{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:0 auto 10px;padding:6px 12px;border-radius:999px;background:#fff;color:#1a1030!important;font:800 13px var(--display);letter-spacing:.03em;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35);animation:gbIn .4s ease-out}
+.gb-hl span{font:500 12px var(--body);color:#4a3d66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+@keyframes gbIn{from{opacity:0;transform:translateY(-6px)}}
+.hf-combo{position:relative}
+.gb-fx{position:absolute;inset:0;z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:inherit;overflow:hidden;
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--fx) 55%,transparent),color-mix(in srgb,var(--fx) 25%,transparent) 60%,transparent);animation:gbFlash 2.8s ease-out forwards}
+.gb-fx.big{animation-duration:4.2s}
+.gb-fxw{font:900 clamp(40px,13vw,84px)/1 var(--display);letter-spacing:.04em;color:#fff;-webkit-text-stroke:2px var(--fx);paint-order:stroke;text-shadow:0 0 24px var(--fx),0 0 4px #fff;font-style:italic;animation:gbSweep 2.8s cubic-bezier(.2,.8,.2,1) forwards}
+.gb-fx.big .gb-fxw{animation-duration:4.2s}
+.gb-fxt{margin-top:6px;font:800 18px var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--fx2);text-shadow:0 2px 8px rgba(0,0,0,.6);animation:gbIn .5s .3s both}
+@keyframes gbFlash{0%{opacity:0}6%{opacity:1}12%{opacity:.75}18%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes gbSweep{0%{transform:translateX(-120%) skewX(-12deg)}18%{transform:translateX(0) skewX(-12deg)}78%{transform:translateX(0) skewX(-12deg) scale(1.04)}100%{transform:translateX(130%) skewX(-12deg)}}
+@media (prefers-reduced-motion:reduce){.gb-fx,.gb-fxw{animation-duration:.01s!important;animation-iteration-count:1}.gb-fx{animation:none;opacity:1}.gb-fxw{animation:none}}
+/* Game Center: the banner already has Watch, so the card's own Watch button goes */
+#v-home .gameday .gd-top .gd-acts .wt-btn{display:none!important}

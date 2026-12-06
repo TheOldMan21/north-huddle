@@ -93,6 +93,7 @@ export async function onRequest(ctx) {
         lastPlay: sit.lastPlay?.text || "",
         q: c.status?.period ?? e.status?.period ?? null, clock: c.status?.displayClock || e.status?.displayClock || "",
         yardLine: sit.yardLine ?? null, hwp: sit.lastPlay?.probability?.homeWinPercentage ?? null,
+        hto: sit.homeTimeouts ?? null, ato: sit.awayTimeouts ?? null,
         redZone: !!sit.isRedZone, tv: (c.broadcasts || []).flatMap((b) => b.names || []).join(", ")
       };
     });
@@ -118,8 +119,12 @@ export async function onRequest(ctx) {
           id: g.id,
           scoring: (s.scoringPlays || []).map((p) => ({
             q: p.period?.number, clock: p.clock?.displayValue || "", team: ab(p.team),
-            text: p.text || p.type?.text || "", hs: p.homeScore, as: p.awayScore
+            text: p.text || p.type?.text || "", hs: p.homeScore, as: p.awayScore, id: p.id || "", type: p.type?.text || "", td: /touchdown/i.test(p.type?.text || "")
           })),
+          drive: (() => { const d = s.drives?.current; if (!d) return null;
+            return { team: ab(d.team), plays: d.offensivePlays ?? null, yards: d.yards ?? null, time: d.timeElapsed?.displayValue || "", result: d.displayResult || "", start: d.start?.text || "" }; })(),
+          leaders: (s.leaders || []).map((t) => ({ team: ab(t.team), cats: (t.leaders || []).filter((l) => ["passingYards", "rushingYards", "receivingYards"].includes(l.name) && l.leaders?.length)
+            .map((l) => ({ cat: l.name, name: l.leaders[0].athlete?.shortName || "", val: l.leaders[0].displayValue || "" })) })),
           plays: playsOf(s),
           wp: winProb(s, g),
           box: boxOf(s)

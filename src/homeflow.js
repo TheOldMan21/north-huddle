@@ -141,7 +141,7 @@ function foBoltPts(x,y,ang,len){
   return pts;
 }
 function foSparks(g,cx,cy,rad,c,ch,dt,key){
-  const P=ZAP.sp[key]||(ZAP.sp[key]=[]), k=Math.max(0,Math.min(1,(ch-.1)/.75));
+  const P=ZAP.sp[key]||(ZAP.sp[key]=[]), k=Math.max(0,Math.min(ch>1?1.5:1,(ch-.1)/.75));
   let n=(0.8+4.5*k*k)*dt*16; while(n>0){ if(Math.random()<n){ const ang=Math.random()*Math.PI*2, len=10+28*k+Math.random()*(6+12*k), sx=cx+Math.cos(ang)*rad, sy=cy+Math.sin(ang)*rad;
       const pts=foBoltPts(sx,sy,ang,len), forks=[]; const nf=Math.random()<.35+.5*k?1+(Math.random()<k?1:0):0;
       for(let f=0;f<nf;f++){ const at=pts[2+Math.floor(Math.random()*(pts.length-3))]; forks.push(foBoltPts(at[0],at[1],ang+(Math.random()<.5?-1:1)*(.5+Math.random()*.6),len*(.3+Math.random()*.3))); }
@@ -205,8 +205,10 @@ function zapDraw(){
   const recs=fo.querySelectorAll(".fo-rec[data-forec]"), la=recs[0]?.dataset.forec, ra=recs[1]?.dataset.forec;
   if(la&&ra){ const now=performance.now(), dt=Math.min(.12,ZAP.last?(now-ZAP.last)/1000:.06); ZAP.last=now; const ch=foChance(la,ra);
     if(ZAP.chKey!==la+ra+ch.l.toFixed(2)||fo.dataset.chance==null||(ch.src&&fo.querySelector(".fo-pct:empty"))){ ZAP.chKey=la+ra+ch.l.toFixed(2); fo.dataset.chance=`${Math.round(ch.l*100)}-${Math.round(ch.r*100)}`; fo.querySelectorAll(".fo-pct").forEach(el=>{ const v=el.dataset.fopct===la?ch.l:ch.r; el.innerHTML=ch.src?`<b>${Math.round(v*100)}%</b><small>to win</small>`:""; el.classList.toggle("fav",v>.5); }); fo.title=ch.src?`Win chance (${ch.src==="ESPN"?"ESPN projection":ch.src==="ESPN live"?"ESPN, live":"from the records"}): ${TEAMS[la]?.[1]||la} ${Math.round(ch.l*100)}%, ${TEAMS[ra]?.[1]||ra} ${Math.round(ch.r*100)}%`:""; }
+    const bu=ZAP.burst&&performance.now()<ZAP.burst.until?ZAP.burst.side:"";
+    const cl=bu==="l"?1.15:bu==="r"?.1:ch.l, cr=bu==="r"?1.15:bu==="l"?.1:ch.r;
     const ar=a.width/2, br=b.width/2;
-    foSparks(g,a.left+ar-r0.left,y,ar,L,ch.l,dt,"l"); foSparks(g,b.left+br-r0.left,y,br,R,ch.r,dt,"r"); }
+    foSparks(g,a.left+ar-r0.left,y,ar,L,cl,dt,"l"); foSparks(g,b.left+br-r0.left,y,br,R,cr,dt,"r"); }
   g.shadowBlur=0; g.globalCompositeOperation="source-over"; return true;
 }
 function hfZap(){
@@ -272,7 +274,14 @@ function hfLive(card){
   const sL=g.home===L?g.hs:g.as, sR=g.home===R?g.hs:g.as, tl=TEAM[L]||["#555"], tr=TEAM[R]||["#555","#999","#fff"];
   const poss=g.possession&&!fin?(TEAMS[g.possession]?.[1]||g.possession)+" ball":"";
   const sit=fin?"":[poss,g.downDist].filter(Boolean).join(" · ");
-  const sig=[g.id,sL,sR,g.q,g.clock,g.posText,g.downDist,g.possession,g.state].join("|");
+  const F=LIVE.data?.focus?.id===g.id?LIVE.data.focus:null, dr=F?.drive, ldr=(F?.leaders||[]).find(t=>t.team===CUR)?.cats||[];
+  const toL=g.home===L?g.hto:g.ato, toR=g.home===R?g.hto:g.ato;
+  const dots=n=>n==null?"":`<i class="gb-to" aria-label="${n} timeouts left">${[0,1,2].map(i=>`<b${i<n?' class="on"':""}></b>`).join("")}</i>`;
+  const ball=ab=>!fin&&!half&&g.possession===ab?`<svg class="gb-ball" viewBox="0 0 20 12" aria-label="has the ball"><ellipse cx="10" cy="6" rx="9" ry="5.2" fill="#8B4A1E" stroke="#fff" stroke-width="1.2"/><path d="M6 6h8M8 4.6v2.8M10 4.6v2.8M12 4.6v2.8" stroke="#fff" stroke-width=".9"/></svg>`:"";
+  const drTxt=dr&&!fin&&dr.plays>0?`${dr.result?"Last drive":"This drive"}: ${dr.plays} play${dr.plays===1?"":"s"} · ${dr.yards} yds${dr.time?" · "+dr.time:""}${dr.result?" · "+dr.result:""}`:"";
+  const short=v=>String(v||"").replace(/ YDS/g," yds").replace(/ CAR/g," car").replace(/ REC/g," rec").replace(/ TD/g," TD");
+  const stars=ldr.map(c=>`<span class="gb-star"><b>${esc(c.name)}</b><small>${esc(short(c.val))}</small></span>`).join("");
+  const sig=[g.id,sL,sR,g.q,g.clock,g.posText,g.downDist,g.possession,g.state,toL,toR,g.redZone,drTxt,ldr.map(c=>c.val).join()].join("|");
   if(vs) vs.textContent=fin?"FINAL":half?"HALF":ot?"OT":"Q"+(g.q||1);
   const head=card.querySelector(".gc-head");
   if(head&&!lab) head.insertAdjacentHTML("afterbegin",`<span class="label gb-lab"></span>`);
@@ -281,15 +290,18 @@ function hfLive(card){
   if(!box||box.dataset.sig!==sig){
     const html=`<div class="gb-live" data-sig="${esc(sig)}">
       <div class="gb-board" role="img" aria-label="${esc(`${L} ${sL}, ${R} ${sR}, ${qtxt} ${fin?"":g.clock||""}`)}">
-        <span class="gb-tm" style="background:${tl[0]};color:${tl[2]||"#fff"}">${esc(L)}</span><span class="gb-sc${sL>sR?" lead":""}">${sL}</span>
+        <span class="gb-tm" style="background:${tl[0]};color:${tl[2]||"#fff"}">${ball(L)}${esc(L)}${dots(toL)}</span><span class="gb-sc${sL>sR?" lead":""}">${sL}</span>
         <span class="gb-mid">${fin||half?`<b>${qtxt}</b>`:`<b>${esc(g.clock||"")}</b><small>${qtxt}</small>`}</span>
-        <span class="gb-sc${sR>sL?" lead":""}">${sR}</span><span class="gb-tm" style="background:${tr[0]};color:${tr[2]||"#fff"}">${esc(R)}</span>
+        <span class="gb-sc${sR>sL?" lead":""}">${sR}</span><span class="gb-tm" style="background:${tr[0]};color:${tr[2]||"#fff"}">${ball(R)}${esc(R)}${dots(toR)}</span>
       </div>
-      ${!fin&&!half?gdField(L,R,g):""}
+      ${!fin&&!half?`<div class="gb-fw${g.redZone?" rz":""}">${gdField(L,R,g)}${g.redZone?'<span class="gb-rz">RED ZONE</span>':""}</div>`:""}
       ${sit?`<div class="gb-sit">${esc(sit)}</div>`:""}
+      ${drTxt?`<div class="gb-drv">${esc(drTxt)}</div>`:""}
+      ${stars?`<button class="gb-stars" data-sbgame="${esc(g.id)}" aria-label="${esc(NICK())} leaders, open the box score">${stars}</button>`:""}
     </div>`;
     if(box) box.outerHTML=html; else card.querySelector(".fo-stage")?.insertAdjacentHTML("afterend",html);
   }
+  hfScoreFx(card,g,F,L,R); hfHLChip(card,g);
   // buttons: live plays (game sheet), throw chart, where to watch
   const acts=card.querySelector(".hf-acts");
   if(acts&&acts.dataset.gd!==g.id){
@@ -297,6 +309,33 @@ function hfLive(card){
     acts.innerHTML=`<button class="hf-btn hf-gold" data-sbgame="${esc(g.id)}">${fin?"Box score":"Live plays"}</button><button class="hf-btn hf-ghost" data-throws="${esc(g.id)}">Throws</button>${w?w.outerHTML.replace(/>Where to watch</,">Watch<"):""}`;
     acts.dataset.gd=g.id; acts.classList.add("gb-acts");
   }
+}
+
+// big moments: a new touchdown (or field goal) flashes the banner in the scoring team's color, bursts lightning off its badge
+// and sweeps TOUCHDOWN across. Only for scores that happen while the page is open (never replayed on load).
+const SFX={seen:{}};
+function hfScoreFx(card,g,F,L,R){
+  if(!F||g.state!=="in") return; const sc=F.scoring||[], key=g.id, n=sc.length;
+  if(SFX.seen[key]==null){ SFX.seen[key]=n; return; }
+  if(n<=SFX.seen[key]){ SFX.seen[key]=n; return; }
+  const p=sc[sc.length-1]; SFX.seen[key]=n; hfPlayFx(card,p.team,p.td?"TOUCHDOWN":/field goal/i.test(p.type||p.text)?"FIELD GOAL":/safety/i.test(p.type||p.text)?"SAFETY":"SCORE",L,R);
+}
+function hfPlayFx(card,team,word,L,R){
+  const combo=card.closest(".hf-combo")||card, c=(TEAM[team]||["#ffc62f","#fff","#fff"]), big=word==="TOUCHDOWN";
+  combo.querySelector(".gb-fx")?.remove();
+  combo.insertAdjacentHTML("beforeend",`<div class="gb-fx${big?" big":""}" style="--fx:${c[0]};--fx2:${c[1]||"#fff"}" aria-live="polite"><span class="gb-fxw">${esc(word)}</span><span class="gb-fxt">${esc(TEAMS[team]?.[1]||team)}</span></div>`);
+  ZAP.burst={side:team===L?"l":team===R?"r":"", until:performance.now()+(big?4200:2600)};
+  setTimeout(()=>combo.querySelector(".gb-fx")?.remove(),big?4200:2800);
+}
+// a fresh highlight clip of our game gets a chip on the banner (opens the clip)
+function hfHLChip(card,g){
+  const box=card.querySelector(".gb-live"); if(!box) return;
+  const hg=typeof liveHLGame==="function"?liveHLGame():null, v=(hg?.videos||[]).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  const fresh=v&&(Date.now()-Date.parse(v.at||0)<20*60e3);
+  const ex=box.querySelector(".gb-hl");
+  if(!fresh){ ex?.remove(); return; }
+  if(ex&&ex.dataset.u===v.url) return; ex?.remove();
+  box.insertAdjacentHTML("afterbegin",`<a class="gb-hl" data-u="${esc(v.url)}" href="${esc(v.url)}" target="_blank" rel="noopener">▶ New highlight<span>${esc(String(v.title||"").slice(0,40))}</span></a>`);
 }
 // wide screens: the date sits between the two linemen
 function hfStage(next){
