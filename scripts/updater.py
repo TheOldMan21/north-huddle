@@ -340,8 +340,11 @@ def run_hub():
             if not pos or pos in seen: continue
             names, nums = [], []
             for a in v.get("athletes", []):
-                m = re.search(r"athletes/(\d+)", (a.get("athlete") or {}).get("$ref", "")) or re.search(r"(\d+)", str((a.get("athlete") or {}).get("id", "")))
+                # ESPN gives either {"athlete": {"$ref": ".../athletes/123"}} (older) or the athlete fields directly {"id": "123", ...} (Dec 2026)
+                ath = a.get("athlete") or a
+                m = re.search(r"athletes/(\d+)", ath.get("$ref", "")) or re.search(r"(\d+)", str(ath.get("id", "")))
                 r = R.get(m.group(1)) if m else None
+                if not r and a.get("displayName"): r = next((x for x in R.values() if nmz(x["name"]) == nmz(a["displayName"])), None)
                 if r and r["name"] not in names: names.append(r["name"]); nums.append(r["jersey"])
             if not names: continue
             seen.add(pos); did = pos.lower(); old = old_dp.get(did) or {}
