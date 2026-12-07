@@ -54,6 +54,10 @@ function sysNodes(){
       info:"Small programs on Cloudflare that answer the site's live requests: scores every minute, team feed every 3 minutes, standings, flags, win chances, recaps, link previews and the announcer.",
       facts:[["Scores",p.scores?p.scores.ms+" ms":"—"],["Team feed",p.team?p.team.ms+" ms":"—"],["Standings",p.standings?p.standings.ms+" ms":"—"]]},
     alerts:{row:1,ic:"🔔",name:"Game alerts",sub:"Cloudflare · every minute",st:health(SYS.pushAt,5,60),info:"A Cloudflare Worker that checks scores every minute and sends phone notifications for kickoff, scores and finals.",facts:[["Last check",ageTxt(SYS.pushAt)],["Phones signed up",SYS.subs??"—"]]},
+    checks:(()=>{ const ck=s?.checks||[], bad=ck.filter(c=>!c.ok), st=!s||!ck.length?"off":bad.some(c=>c.level==="bad")?"bad":bad.length?"warn":"ok";
+      return {row:2,ic:"🧪",name:"Data checks",sub:ck.length?(bad.length?`${bad.length} of ${ck.length} failing`:`All ${ck.length} passing`):"Waiting for next update",st,
+        info:"Every update compares what the site saved with what ESPN shows right now: depth chart starters, roster, schedule, record, injury report and news. If ESPN changes its data format and a section stops updating, the check fails here instead of the page quietly going stale.",
+        facts:ck.map(c=>[(c.ok?"✓ ":c.level==="bad"?"✗ ":"! ")+c.label,c.ok?"Passing":c.detail||"Failing"])}; })(),
     db:{row:2,ic:"🗄️",name:"Database",sub:"Supabase",st:SYS.err?"bad":"ok",link:SB_DASH,info:"Everything the site saves lives here: hub data, members, chat, leagues, scores, settings. Access rules decide who can change what.",
       facts:[["Players",SYS.counts.players??"—"],["Chat messages",SYS.counts.chat??"—"],["Fantasy leagues",SYS.counts.leagues??"—"],["Game score records",SYS.counts.scores??"—"],["Security update",SYS.schema?.round>=6?"Installed":"Not installed yet"]]},
     site:{row:3,ic:"🌐",name:"Website",sub:"north-huddle.pages.dev",st:"ok",link:CF_DASH,info:"The site itself, hosted on Cloudflare Pages. Every change pushed to GitHub goes live in about a minute.",facts:[["This version built",NH_BUILD.startsWith("__")?"—":ageTxt(NH_BUILD)],["Security headers","On"]]},
@@ -61,7 +65,7 @@ function sysNodes(){
   };
   sysWhy(N);
   const E=[["espn","updater"],["espn","stats"],["espn","live"],["espn","alerts"],["vik","updater"],["yt","updater"],["ai","updater"],["ai","live"],["sleeper","site"],
-           ["updater","db"],["stats","live"],["alerts","db"],["db","site"],["live","site"],["site","people"],["alerts","people"]];
+           ["updater","db"],["updater","checks"],["stats","live"],["alerts","db"],["db","site"],["live","site"],["site","people"],["alerts","people"]];
   return {N,E};
 }
 const SYS_COL={ok:"#22c55e",warn:"#f5b301",bad:"#ef4444",off:"#8b95a7"};
@@ -80,6 +84,8 @@ function sysWhy(N){
     stats:()=>!SYS.stats?["The stats file couldn't be read.","Open the job on GitHub and check its last run."]:[late(SYS.stats,"hourly","stats file update")+" GitHub often skips hourly jobs on free accounts, so this one regularly runs only every few hours.","Not urgent: it only feeds league-wide leaders and player search, and other teams' pages. Tap “Run the stats job now” to refresh it."],
     live:()=>[["scores","Scores"],["team","Team feed"],["standings","Standings"]].map(([k,l])=>probeWhy(k,l)).filter(Boolean).join(" ")?[[["scores","Scores"],["team","Team feed"],["standings","Standings"]].map(([k,l])=>probeWhy(k,l)).filter(Boolean).join(" "),"Usually a slow moment at ESPN or Cloudflare. Tap Re-check in a minute."]:["",""],
     alerts:()=>!SYS.pushAt?["The alerts worker has never reported in.","It needs to be set up in Cloudflare (Workers → alerts)."]:[late(SYS.pushAt,"every minute","check by the alerts worker"),"Open Cloudflare → Workers & Pages → the alerts worker → Logs to see if it's erroring. Its schedule (Triggers → Cron) should be every minute."],
+    checks:()=>{ const bad=(s?.checks||[]).filter(c=>!c.ok); if(!bad.length) return [!s?"The updater hasn't run yet.":"The updater hasn't run the checks yet (they start with the next update).",""];
+      return [bad.map(c=>`${c.label}: ${c.detail}`).join(" "), [...new Set(bad.map(c=>c.fix).filter(Boolean))].join(" ")+" Tell Claude what this says and it can fix the updater."]; },
     db:()=>[`The database didn't answer: ${SYS.err}`,"Check Supabase's status page or your project's dashboard."]
   };
   for(const [id,n] of Object.entries(N)){ if(n.st==="ok"||!W[id]) continue; try{ const [why,fix]=W[id](); if(why){ n.why=why; n.fix=fix; } }catch(e){} }
@@ -197,3 +203,13 @@ setTimeout(async()=>{ try{
   if(at&&Date.now()-Date.parse(at)<25*60e3) return;
   localStorage.setItem("nh_kick",String(Date.now())); fetch("/api/kick",{method:"POST"}).catch(()=>{});
 }catch(e){} },6000);
+
+// owner only: an amber "!" on the header shield while any data check is failing, so a frozen section gets noticed
+async function chkBadge(){
+  if(!ACC.owner||!NH?.sb) return;
+  try{ const {data}=await NH.sb.from("docs").select("data").eq("path","sys/status").limit(1); const bad=(data?.[0]?.data?.checks||[]).filter(c=>!c.ok);
+    const b=$("admHdrBtn"); if(!b) return; b.querySelector(".chk-dot")?.remove();
+    if(bad.length) b.insertAdjacentHTML("beforeend",`<span class="chk-dot" title="${esc(bad.map(c=>c.label).join(", "))} — see Admin → System → Data checks" aria-label="${bad.length} data check${bad.length>1?"s":""} failing">!</span>`);
+  }catch(e){}
+}
+accReady.then(()=>{ if(!ACC.owner) return; setTimeout(chkBadge,2500); setInterval(()=>{ if(!document.hidden) chkBadge(); },300e3); });

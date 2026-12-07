@@ -1170,3 +1170,4 @@ button.pg-srow{cursor:pointer}button.pg-srow:hover{background:var(--surface-2)}
 @media (prefers-reduced-motion:reduce){.gb-fx,.gb-fxw{animation-duration:.01s!important;animation-iteration-count:1}.gb-fx{animation:none;opacity:1}.gb-fxw{animation:none}}
 /* Game Center: the banner already has Watch, so the card's own Watch button goes */
 #v-home .gameday .gd-top .gd-acts .wt-btn{display:none!important}
+.chk-dot{position:absolute;bottom:-5px;right:-5px;width:17px;height:17px;border-radius:50%;background:#f5b301;color:#2a1a00;font:900 12px/17px var(--display);text-align:center;box-shadow:0 0 0 2px var(--purple)}

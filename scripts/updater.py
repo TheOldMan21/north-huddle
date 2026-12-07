@@ -37,6 +37,11 @@ def ab(x): x = str(x or "").upper(); return FIX.get(x, x)
 def slug(s): return re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", (s or "").lower()))
 def nmz(s): return re.sub(r"[^a-z]", "", re.sub(r"\b(jr|sr|ii|iii|iv)\b\.?", "", str(s or "").lower()))
 def want(part): return ONLY is None or part in ONLY
+# ---- data checks: every run compares what we saved with what ESPN shows, so a silent format change can't freeze a section again ----
+CHECKS = []
+def check(cid, label, ok, detail="", fix="", level="bad"):
+    CHECKS.append({"id": cid, "label": label, "ok": bool(ok), "level": "ok" if ok else level, "detail": detail[:300], "fix": fix[:200]})
+    if not ok: log(f"CHECK FAILED · {label}: {detail}")
 def clean(n): return re.sub(r"\s+(Jr\.?|Sr\.?|II|III|IV|V)$", "", (n or "").strip())
 NICK = {"joshua": "josh", "joseph": "joe", "michael": "mike", "christopher": "chris", "william": "will", "matthew": "matt", "nicholas": "nick", "daniel": "dan", "anthony": "tony", "robert": "rob", "jonathan": "jon"}
 def match_old(name, old):
@@ -333,10 +338,11 @@ def run_hub():
     MAP = {"wr1": "LWR", "wr2": "RWR", "wr3": "SWR", "lt": "LT", "lg": "LG", "c": "C", "rg": "RG", "rt": "RT", "qb": "QB", "te": "TE", "rb": "RB", "fb": "FB",
            "lde": "LDE", "nt": "NT", "rde": "RDE", "wlb": "LOLB", "lilb": "WLB", "rilb": "MLB", "slb": "ROLB", "lcb": "LCB", "ss": "SS", "fs": "FS", "rcb": "RCB", "nb": "NB",
            "pk": "PK", "p": "PT", "h": "H", "pr": "PR", "kr": "KR", "ls": "LS"}
-    old_dp = coll("depth"); seen = set()
+    old_dp = coll("depth"); seen = set(); espn_first = {}; ours_first = {}
     for chart in dc.get("depthchart", []):
         for k, v in (chart.get("positions") or {}).items():
             pos = MAP.get(k)
+            if pos and pos not in espn_first and v.get("athletes"): espn_first[pos] = (v["athletes"][0].get("displayName") or (v["athletes"][0].get("athlete") or {}).get("displayName") or "")
             if not pos or pos in seen: continue
             names, nums = [], []
             for a in v.get("athletes", []):
@@ -350,9 +356,23 @@ def run_hub():
             seen.add(pos); did = pos.lower(); old = old_dp.get(did) or {}
             unit = "special" if pos in ("PK", "PT", "H", "PR", "KR", "LS") else "defense" if pos in ("LDE", "NT", "RDE", "LOLB", "WLB", "MLB", "ROLB", "LCB", "SS", "FS", "RCB", "NB") else "offense"
             put(f"depth/{did}", {**old, "unit": unit, "pos": pos, "order": old.get("order", 99), "players": names[:4], "numbers": nums[:4]}, old)
+            ours_first[pos] = names[0]
     if "PK" in seen and "ko" in old_dp:   # kickoff specialist follows the kicker unless ESPN says otherwise
         k = next((o for p, o in [(op[1], op[2]) for op in OPS if op[1] == "depth/pk"]), None)
         if k: put("depth/ko", {**old_dp["ko"], "players": k["players"][:1], "numbers": k["numbers"][:1]}, old_dp["ko"])
+
+    if dc.get("depthchart"):
+        miss = [p for p in espn_first if p not in ours_first]
+        wrong = [f"{p}: ESPN has {espn_first[p]}, we have {ours_first[p]}" for p in ours_first if espn_first.get(p) and nmz(espn_first[p]) != nmz(ours_first[p])]
+        check("depth", "Depth chart matches ESPN", not miss and len(wrong) <= 1,
+              (f"Couldn't read {len(miss)} of {len(espn_first)} positions from ESPN ({', '.join(miss[:6])}). " if miss else "") + ("; ".join(wrong[:4]) if len(wrong) > 1 else ""),
+              "ESPN probably changed its data format. The updater's depth chart code (scripts/updater.py) needs a fix.")
+    else: check("depth", "Depth chart matches ESPN", False, "ESPN returned no depth chart.", "Usually temporary. If it lasts a day, ESPN changed its address.", "warn")
+    check("roster", "Roster loaded", len(R) >= 40, f"Only {len(R)} players came back from ESPN's roster.", "ESPN may have changed the roster format (roster() in scripts/updater.py).")
+    check("schedule", "Schedule complete", len(sched) >= 17, f"Only {len(sched)} games came back from ESPN's schedule.", "ESPN may have changed the schedule format (schedule() in scripts/updater.py).")
+    tj = get(f"{A}/teams/{TID}") or {}
+    er = next((i.get("summary") for i in ((tj.get("team") or {}).get("record") or {}).get("items", []) if i.get("type") == "total"), None)
+    if er: check("record", "Record matches ESPN", er == meta["record"], f"ESPN says {er}, the site says {meta['record']}.", "A game result wasn't read correctly. Check the schedule part of scripts/updater.py.")
 
     # ---- injuries ----
     inj = get(f"{C}/teams/{TID}/injuries?limit=100") or {}
@@ -378,6 +398,8 @@ def run_hub():
             if note: doc["note"] = note
             doc["src"] = src
         put(f"injuries/{sid}", doc, old)
+    out_n = sum(1 for x in latest.values() if (x.get("status") or "") not in ("Active", ""))
+    if inj.get("items"): check("injuries", "Injury report readable", not (out_n and not live), f"ESPN lists {out_n} injured players but none could be matched to the roster.", "ESPN probably changed its injury format (injuries in scripts/updater.py).")
     if latest:
         for sid in old_in:
             if sid not in live: drop(f"injuries/{sid}", "healthy again")
@@ -569,7 +591,13 @@ if __name__ == "__main__":
                 put("hub/meta", out["meta"], nh.get("hub/meta"))
         except Exception as e:
             import traceback; traceback.print_exc(); ERRORS.append(f"{name}: {e}"); parts[name] = {"ok": False, "error": str(e)[:200]}
-    status = {"at": ISO, "secs": round(time.time() - t0, 1), "parts": parts, "changes": CHANGES[:60], "changeCount": len(CHANGES), "errors": ERRORS[:10],
+    try:
+        if want("news"):
+            nd_ = max((d.get("date") or "" for d in coll("news").values()), default="")
+            age = (NOW - dt.datetime.fromisoformat(nd_.replace("Z", "+00:00"))).total_seconds() / 86400 if nd_ else 99
+            check("news", "News is coming in", age < 4, f"Newest story is {age:.0f} days old.", "The team news feed may have moved. Check run_news in scripts/updater.py.", "warn")
+    except Exception as e: log(f"news check skipped: {e}")
+    status = {"at": ISO, "secs": round(time.time() - t0, 1), "parts": parts, "changes": CHANGES[:60], "changeCount": len(CHANGES), "errors": ERRORS[:10], "checks": CHECKS,
               "ai": AI_USED if AI_USED < 99 else "unavailable", "run": os.environ.get("GITHUB_RUN_ID", "local"), "trigger": os.environ.get("GITHUB_EVENT_NAME", "manual")}
     if not DRY:
         prev = nh.get("sys/status") or {}
